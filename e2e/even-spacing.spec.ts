@@ -3,8 +3,8 @@ import { addDependency, bar, newProject, openFromList } from "./helpers.ts";
 
 const box = async (page: import("playwright/test").Page, title: string) => (await bar(page, title).getByTestId("bar").boundingBox())!;
 
-// In node view the time scale can be switched off: boxes then sit in evenly spaced columns by dependency depth.
-test("node view: the time scale toggle evens out the spacing, only in node view, and is remembered", async ({ page }) => {
+// In plan mode the time scale can be switched off: boxes then sit in evenly spaced columns by dependency depth.
+test("plan mode: the time scale toggle evens out the spacing, only in plan mode, and is remembered", async ({ page }) => {
   const folder = await newProject(page, { start: "2026-11-02T09:00", root: "Release", work: "2d" });
   await addDependency(page, "Release", "Quick", "1h");
   await addDependency(page, "Release", "Slow", "30d");
@@ -13,7 +13,7 @@ test("node view: the time scale toggle evens out the spacing, only in node view,
   // Not offered in the time line view
   await expect(page.getByLabel("Time scale")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Node view" }).click();
+  await page.getByRole("button", { name: "Plan mode" }).click();
   const toggle = page.getByLabel("Time scale");
   await expect(toggle).toBeChecked();
   const [q0, s0] = [await box(page, "Quick"), await box(page, "Slow")];
@@ -34,7 +34,7 @@ test("node view: the time scale toggle evens out the spacing, only in node view,
   await page.getByRole("button", { name: "Time line view" }).click();
   await expect(page.getByLabel("Time scale")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
-  await page.getByRole("button", { name: "Node view" }).click();
+  await page.getByRole("button", { name: "Plan mode" }).click();
   await page.getByLabel("Time scale").check();
   const [q2, s2] = [await box(page, "Quick"), await box(page, "Slow")];
   expect(s2.x - q2.x).toBeGreaterThan(300);

@@ -52,7 +52,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
   const scaled = layout.timeScaled;
   const ROW_HEIGHT = layout.rowHeight;
   const BAR_HEIGHT = layout.barHeight;
-  // Room to leave to the right of the last bar or box: its label, or (node view) the connector.
+  // Room to leave to the right of the last bar or box: its label, or (plan mode) the connector.
   const reserve = nodesView ? 24 : LABEL_SPACE;
   const titleOf = useMemo(() => new Map(project.nodes.map((n) => [n.id, n.title])), [project.nodes]);
   const nodeOf = useMemo(() => new Map(project.nodes.map((n) => [n.id, n])), [project.nodes]);

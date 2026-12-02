@@ -6,12 +6,12 @@ import type { ViewMode } from "./viewMode.ts";
 export const DAY_MS = 86_400_000;
 export const ROW_HEIGHT = 40;
 export const BAR_HEIGHT = 26;
-/** Node view: every node is a square box of this size, wherever it sits and however long its work takes. */
+/** Plan mode: every node is a square box of this size, wherever it sits and however long its work takes. */
 export const NODE_WIDTH = 156;
 export const NODE_HEIGHT = 156;
 export const NODE_ROW_HEIGHT = 172;
 const NODE_GAP = 8;
-/** Node view without a time scale: boxes sit in columns by dependency depth, this far apart (room for connectors). */
+/** Plan mode without a time scale: boxes sit in columns by dependency depth, this far apart (room for connectors). */
 export const COLUMN_GAP = 64;
 const PAD_MS = DAY_MS / 2;
 const EDGE_STUB = 8;
@@ -48,7 +48,7 @@ export interface GanttLayout {
   /** Height of one row, and of a bar or node box in it. */
   rowHeight: number;
   barHeight: number;
-  /** Pixels added to every time position so boxes that end at a time can start left of it (node view; 0 otherwise). */
+  /** Pixels added to every time position so boxes that end at a time can start left of it (plan mode; 0 otherwise). */
   axisOffset: number;
   /** False when boxes are spaced evenly by dependency depth instead of by time: there is no time axis to draw. */
   timeScaled: boolean;
@@ -71,7 +71,7 @@ export function layoutGantt(
   { pxPerDay, view = "timeline", timeScale = true }: { pxPerDay: number; view?: ViewMode; timeScale?: boolean },
 ): GanttLayout {
   const nodesView = view === "nodes";
-  // Node view with the time scale off: columns by dependency depth, every step the same width.
+  // Plan mode with the time scale off: columns by dependency depth, every step the same width.
   const even = nodesView && !timeScale;
   const ROW_H = nodesView ? NODE_ROW_HEIGHT : ROW_HEIGHT;
   const BAR_H = nodesView ? NODE_HEIGHT : BAR_HEIGHT;
@@ -97,7 +97,7 @@ export function layoutGantt(
   const starts = timedIds.map(startOf);
   const ends = timedIds.map(endOf);
   const projectStart = Date.parse(project.start);
-  // The node view positions boxes by when they complete, so the axis starts at the earliest completion.
+  // Plan mode positions boxes by when they complete, so the axis starts at the earliest completion.
   const origin = (nodesView ? (ends.length ? Math.min(...ends) : projectStart) : starts.length ? Math.min(...starts) : projectStart) - PAD_MS;
   const end = (ends.length ? Math.max(...ends) : projectStart + DAY_MS) + PAD_MS;
   const px = (ms: number) => (ms / DAY_MS) * pxPerDay;
@@ -106,7 +106,7 @@ export function layoutGantt(
   // rows (so the root ends up in the middle of the chart); leaves take consecutive rows. A dependency shared
   // by several nodes is placed once, under whichever is visited first. A bar never shares a row with another
   // bar it would overlap in time, so a node is moved to the nearest free row.
-  // Time line: a bar spans its work, and may touch the next one. Node view: a fixed box ending at the completion
+  // Time line: a bar spans its work, and may touch the next one. Plan mode: a fixed box ending at the completion
   // time, with a small gap to its neighbours.
   // Even spacing: a node's column is the longest chain of dependencies beneath it, so every dependency is to its left.
   const depths = new Map<string, number>();

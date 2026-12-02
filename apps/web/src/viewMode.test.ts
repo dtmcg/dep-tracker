@@ -8,9 +8,9 @@ const memory = (initial: Record<string, string> = {}) => {
 };
 
 describe("view mode", () => {
-  it("offers the time line view and the node view, time line first", () => {
+  it("offers the time line view and plan mode, time line first", () => {
     assert.deepEqual(VIEWS.map((v) => v.id), ["timeline", "nodes"]);
-    assert.deepEqual(VIEWS.map((v) => v.name), ["Time line view", "Node view"]);
+    assert.deepEqual(VIEWS.map((v) => v.name), ["Time line view", "Plan mode"]);
     assert.equal(DEFAULT_VIEW, "timeline");
   });
 

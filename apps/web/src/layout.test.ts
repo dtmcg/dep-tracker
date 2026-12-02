@@ -217,7 +217,7 @@ describe("balanced layout", () => {
   });
 });
 
-describe("node view layout", () => {
+describe("plan mode layout", () => {
   const n = (id: string, workTime: string) => ({ id, title: id, workTime, labels: [], description: "", links: [] });
   const proj = (): Project => ({
     id: "p",
