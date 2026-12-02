@@ -22,7 +22,7 @@ export function LabelKey({ project, active, onToggle, onColour }: LabelKeyProps)
         {entries.map(({ label, count, colour }) => (
           <li key={label} style={{ "--label-colour": colour } as CSSProperties}>
             <button className="label-toggle" aria-pressed={active.has(label)} onClick={() => onToggle(label)}>
-              {label} ({count})
+              <span className="key-name">{label}</span> <span className="key-count">({count})</span>
             </button>
             <button
               className="label-swatch"

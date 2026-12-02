@@ -63,6 +63,7 @@ function ProjectScreen({
       return next;
     });
   const selected = project.nodes.find((n) => n.id === selectedId) ?? null;
+  const hasRail = resourcing || project.nodes.some((n) => n.labels.length > 0) || Object.keys(project.labelColours ?? {}).length > 0;
   useUndoShortcuts(session);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -93,11 +94,17 @@ function ProjectScreen({
           <span role="status" aria-label="Save status" className={`save-state ${saveState.kind}`}>
             {saveState.kind === "saving" ? "Saving…" : saveState.kind === "error" ? "Not saved" : "Saved"}
           </span>
-          <button className="ghost" onClick={session.undo} disabled={!session.canUndo} title="Undo (Ctrl+Z)">
-            Undo
+          <button className="ghost icon" onClick={session.undo} disabled={!session.canUndo} aria-label="Undo" title="Undo (Ctrl+Z)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 14L4 9l5-5" />
+              <path d="M4 9h11a5 5 0 010 10h-3" />
+            </svg>
           </button>
-          <button className="ghost" onClick={session.redo} disabled={!session.canRedo} title="Redo (Ctrl+Shift+Z)">
-            Redo
+          <button className="ghost icon" onClick={session.redo} disabled={!session.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 14l5-5-5-5" />
+              <path d="M20 9H9a5 5 0 000 10h3" />
+            </svg>
           </button>
           {!features.demo && (
             <button className="ghost" onClick={() => setExporting((x) => !x)} aria-expanded={exporting}>
@@ -146,27 +153,31 @@ function ProjectScreen({
         </section>
       )}
 
-      <LabelKey
-        project={project}
-        active={activeLabels}
-        onToggle={toggleLabel}
-        onColour={(label, colour) => session.apply([{ type: "setLabelColour", label, colour }])}
-      />
-
-      {resourcing && <ResourcePool project={project} active={activeResources} onToggle={toggleResource} onApply={session.apply} />}
-
-      <div ref={workspace} className={selected ? "workspace with-panel" : "workspace"}>
-        <Gantt
-          project={project}
-          schedule={snapshot.schedule}
-          selectedId={selectedId}
-          activeLabels={activeLabels}
-          activeResources={activeResources}
-          showTimes={showTimes}
-          onShowTimes={onShowTimes}
-          onSelect={setSelectedId}
-          onConnect={(dependencyId, dependentId) => session.apply([{ type: "addEdge", dependentId, dependencyId }])}
-        />
+      <div className={["project-body", hasRail ? "with-rail" : "", selected ? "with-panel" : ""].join(" ").trim()}>
+        {hasRail && (
+          <aside className="rail" aria-label="Labels and resources">
+            <LabelKey
+              project={project}
+              active={activeLabels}
+              onToggle={toggleLabel}
+              onColour={(label, colour) => session.apply([{ type: "setLabelColour", label, colour }])}
+            />
+            {resourcing && <ResourcePool project={project} active={activeResources} onToggle={toggleResource} onApply={session.apply} />}
+          </aside>
+        )}
+        <div ref={workspace} className="chart-column">
+          <Gantt
+            project={project}
+            schedule={snapshot.schedule}
+            selectedId={selectedId}
+            activeLabels={activeLabels}
+            activeResources={activeResources}
+            showTimes={showTimes}
+            onShowTimes={onShowTimes}
+            onSelect={setSelectedId}
+            onConnect={(dependencyId, dependentId) => session.apply([{ type: "addEdge", dependentId, dependencyId }])}
+          />
+        </div>
         {selected && <DetailsPanel key={selected.id} node={selected} session={session} onClose={() => setSelectedId(null)} onOpenReference={onOpenReference} />}
       </div>
     </section>

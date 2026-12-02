@@ -36,14 +36,10 @@ export function DemoBar({ backend, onOpened }: { backend: MemoryBackend; onOpene
   }
 
   return (
-    <section className="demo-bar" aria-label="Demo examples">
-      <p className="demo-note" role="note">
-        Online demo: edits live in this browser tab and are lost on reload. Pick an example, or start your own from scratch. To keep real
-        projects, <a href="https://github.com/dtmcg/dep-tracker">run dep-tracker locally</a>.
-      </p>
-      <div className="demo-controls">
+    <>
+      <div className="demo-controls" role="group" aria-label="Demo examples">
         <label htmlFor="demo-example">Example project</label>
-        <select id="demo-example" value={choice} onChange={(e) => pick(e.target.value)}>
+        <select id="demo-example" value={choice} onChange={(e) => pick(e.target.value)} title={example?.blurb}>
           {choice === BLANK && (
             <option value={BLANK} disabled>
               Your own project
@@ -58,8 +54,12 @@ export function DemoBar({ backend, onOpened }: { backend: MemoryBackend; onOpene
         <button className="primary" onClick={() => setStarting((s) => !s)} aria-expanded={starting}>
           Start new
         </button>
-        {example && <span className="demo-blurb">{example.blurb}</span>}
       </div>
+      <span className="topbar-spacer" />
+      <p className="demo-note" role="note">
+        <strong>Online demo.</strong> Edits stay in this tab and are lost on reload; <a href="https://github.com/dtmcg/dep-tracker">run it locally</a> to keep
+        projects.{example && <span className="demo-blurb"> This example: {example.blurb}</span>}
+      </p>
       {starting && (
         <form className="demo-new" aria-label="Start a new project" onSubmit={start}>
           <label>
@@ -83,6 +83,6 @@ export function DemoBar({ backend, onOpened }: { backend: MemoryBackend; onOpene
           )}
         </form>
       )}
-    </section>
+    </>
   );
 }

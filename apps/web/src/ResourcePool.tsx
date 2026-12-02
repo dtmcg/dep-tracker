@@ -37,7 +37,7 @@ export function ResourcePool({ project, active, onToggle, onApply }: ResourcePoo
           {types.map((type) => (
             <li key={type.name} style={{ "--label-colour": resourceColour(project, type.name) } as CSSProperties}>
               <button className="label-toggle" aria-pressed={active.has(type.name)} onClick={() => onToggle(type.name)}>
-                {type.name} ({type.resources.length})
+                <span className="key-name">{type.name}</span> <span className="key-count">({type.resources.length})</span>
               </button>
               <button
                 className="label-swatch"

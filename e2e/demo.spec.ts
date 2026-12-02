@@ -152,3 +152,44 @@ test.describe("on a phone-sized screen", () => {
     await expect(panel).toHaveCount(0);
   });
 });
+
+test.describe("desktop layout (direction A)", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("one slim top bar, labels and resources in a rail left of the chart, details on the right", async ({ page }) => {
+    await page.goto(url);
+    const top = page.getByRole("banner", { name: "App" });
+    const picker = top.getByLabel("Example project");
+    const style = top.getByLabel("Style");
+    await expect(picker).toBeVisible();
+    await expect(style).toBeVisible();
+    const [pb, sb] = [(await picker.boundingBox())!, (await style.boundingBox())!];
+    expect(Math.abs(pb.y + pb.height / 2 - (sb.y + sb.height / 2))).toBeLessThan(6); // one row
+    expect((await top.boundingBox())!.height).toBeLessThan(100); // the controls row plus the one-line demo note
+
+    const rail = page.getByRole("complementary", { name: "Labels and resources" });
+    const chart = page.getByRole("toolbar", { name: "Timeline controls" });
+    const [rb, cb] = [(await rail.boundingBox())!, (await chart.boundingBox())!];
+    expect(rb.x + rb.width).toBeLessThanOrEqual(cb.x);
+    expect(Math.abs(rb.y - cb.y)).toBeLessThan(4);
+    await expect(rail.getByRole("region", { name: "Label key" })).toBeVisible();
+    await expect(rail.getByRole("region", { name: "Resource pool" })).toBeVisible();
+    // the chart starts in the top third of the screen
+    expect(cb.y).toBeLessThan(900 / 3);
+
+    await bar(page, "QA sign-off").click();
+    const panel = page.getByRole("complementary", { name: "Details of QA sign-off" });
+    const narrowed = (await chart.boundingBox())!;
+    expect((await panel.boundingBox())!.x).toBeGreaterThanOrEqual(narrowed.x + narrowed.width - 1);
+    expect(Math.abs((await rail.boundingBox())!.x - rb.x)).toBeLessThan(1); // the rail stays put
+  });
+
+  test("the chart is as tall as its content, not a fixed block with empty space below", async ({ page }) => {
+    await page.goto(url);
+    const scroll = page.getByRole("group", { name: "Timeline" });
+    const outer = (await scroll.boundingBox())!.height;
+    // axis + body: the height of what's actually drawn (plus a little for a scrollbar)
+    const drawn = await scroll.evaluate((el) => [...el.children].reduce((h, c) => h + (c as HTMLElement).offsetHeight, 0));
+    expect(outer).toBeLessThanOrEqual(drawn + 48);
+  });
+});

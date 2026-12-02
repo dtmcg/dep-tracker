@@ -28,18 +28,21 @@ export function App({ demo }: { demo?: MemoryBackend } = {}) {
 
   return (
     <FeaturesContext.Provider value={features}>
-    <main className="shell">
-      <div className="brand">
-        <strong>dep-tracker</strong> <span className="brand-sub">Project dependency manager</span>
+    <div className="app">
+      <header className="topbar" aria-label="App">
+        <strong className="brand-name">dep-tracker</strong>
+        <span className="brand-sub">Project dependency manager</span>
+        {demo ? <DemoBar backend={demo} onOpened={show} /> : <span className="topbar-spacer" />}
         <ThemePicker />
-      </div>
-      {demo && <DemoBar backend={demo} onOpened={show} />}
-      {opened ? (
-        <OpenProject key={`${opened.project.id}-${generation}`} api={api} opened={opened} onClose={close} onOpened={setOpened} />
-      ) : (
-        <StartScreen api={api} onOpened={setOpened} />
-      )}
-    </main>
+      </header>
+      <main className="shell">
+        {opened ? (
+          <OpenProject key={`${opened.project.id}-${generation}`} api={api} opened={opened} onClose={close} onOpened={setOpened} />
+        ) : (
+          <StartScreen api={api} onOpened={setOpened} />
+        )}
+      </main>
+    </div>
     </FeaturesContext.Provider>
   );
 }
