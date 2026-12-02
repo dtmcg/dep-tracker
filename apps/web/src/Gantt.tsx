@@ -4,7 +4,8 @@ import { dashSeconds } from "./animation.ts";
 import { useDateFormatter } from "./dateDisplay.tsx";
 import { activeLabels as labelsOn, labelColour } from "./labels.ts";
 import { DAY_MS, fitPxPerDay, layoutGantt, NODE_WIDTH, timeTicks, ZOOM_LEVELS } from "./layout.ts";
-import { loadTimeScale, loadView, saveTimeScale, saveView, VIEWS, type ViewMode } from "./viewMode.ts";
+import { ItemList } from "./ItemList.tsx";
+import { loadView, saveView, VIEWS, type ViewMode } from "./viewMode.ts";
 
 /** Room to the right of the last bar for its title and date. */
 const LABEL_SPACE = 320;
@@ -42,13 +43,9 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
     setViewState(next);
     saveView(window.localStorage, next);
   };
-  const [timeScale, setTimeScaleState] = useState(() => loadTimeScale(window.localStorage));
-  const setTimeScale = (next: boolean) => {
-    setTimeScaleState(next);
-    saveTimeScale(window.localStorage, next);
-  };
   const nodesView = view === "nodes";
-  const layout = useMemo(() => layoutGantt(project, schedule, { pxPerDay, view, timeScale }), [project, schedule, pxPerDay, view, timeScale]);
+  const listView = view === "list";
+  const layout = useMemo(() => layoutGantt(project, schedule, { pxPerDay, view }), [project, schedule, pxPerDay, view]);
   const scaled = layout.timeScaled;
   const ROW_HEIGHT = layout.rowHeight;
   const BAR_HEIGHT = layout.barHeight;
@@ -112,7 +109,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
     const observer = new ResizeObserver(() => setViewWidth(el.clientWidth));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [listView]);
   useLayoutEffect(() => {
     if (fitMode && viewWidth > 0) setPxPerDay(Math.max(0.5, fitPxPerDay(layout.spanMs, Math.max(200, viewWidth - reserve - layout.axisOffset - 8))));
   }, [fitMode, viewWidth, layout.spanMs, layout.axisOffset, reserve]);
@@ -232,13 +229,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
           <input type="checkbox" checked={showTimes} onChange={(e) => onShowTimes(e.target.checked)} />
           Exact times
         </label>
-        {nodesView && (
-          <label className="scale-toggle">
-            <input type="checkbox" checked={timeScale} onChange={(e) => setTimeScale(e.target.checked)} />
-            Time scale
-          </label>
-        )}
-        {scaled && (
+        {scaled && !listView && (
           <>
         <button className="ghost small" aria-label="Zoom out" onClick={() => zoomTo(zoomIndex + 1)} disabled={zoomIndex >= ZOOM_LEVELS.length - 1}>
           −
@@ -267,6 +258,16 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
         )}
       </div>
 
+      {listView ? (
+        <ItemList
+          project={project}
+          schedule={schedule}
+          selectedId={selectedId}
+          highlight={barHighlight}
+          activeLabels={activeLabels}
+          onSelect={onSelect}
+        />
+      ) : (
       <div className="gantt-scroll" ref={scroller} role="group" aria-label="Timeline" onPointerDown={onPointerDown}>
         <div className="gantt-axis" style={{ width, height: scaled ? AXIS_HEIGHT : 8 }} aria-hidden="true">
           {ticks.map((t) => (
@@ -447,6 +448,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }

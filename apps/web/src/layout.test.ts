@@ -246,53 +246,51 @@ describe("plan view layout", () => {
     assert.equal(l.bars[0]!.width, l.barHeight);
   });
 
-  it("ends each node's box at the position on the time axis where it is estimated to complete", () => {
+  it("has no time axis: boxes sit in evenly spaced columns, each just left of the items that need it", () => {
     const p = proj();
-    const s = schedule(p);
-    const l = nodeLayout(p, 100);
-    for (const bar of l.bars.filter((b) => b.timed)) {
-      const done = Date.parse(s.nodes[bar.id]!.completion);
-      assert.ok(Math.abs(bar.x + bar.width - (l.axisOffset + ((done - l.origin) / DAY) * 100)) < 1e-6, bar.id);
-    }
-    // Nothing is cut off at the left edge
-    assert.ok(Math.min(...l.bars.map((b) => b.x)) >= 0);
-  });
-
-  it("with the time scale off, spaces boxes evenly in columns by dependency depth", () => {
-    const p = proj();
-    const l = layoutGantt(p, schedule(p), { pxPerDay: 100, view: "nodes", timeScale: false });
+    const l = nodeLayout(p);
     const x = (id: string) => l.bars.find((b) => b.id === id)!.x;
     assert.equal(l.timeScaled, false);
     assert.equal(l.axisOffset, 0);
-    // c, d and a are leaves; b is one step up, the root two. Work time and dates no longer matter.
+    // a and b both feed the root, so they share the column before it; c and d feed b, so they sit one further left.
+    // Work time and dates don't matter.
+    assert.equal(x("a"), x("b"));
     assert.equal(x("c"), x("d"));
-    assert.equal(x("c"), x("a"));
-    assert.equal(x("b") - x("c"), x("r") - x("b"));
+    assert.equal(x("r") - x("b"), x("b") - x("c"));
     assert.ok(x("b") - x("c") >= l.bars[0]!.width + COLUMN_GAP - 1e-9);
+    assert.equal(Math.min(...l.bars.map((b) => b.x)), 0);
     assert.equal(l.width, x("r") + l.bars[0]!.width);
-    // and every edge runs left to right with room between
-    for (const e of l.edges) assert.ok(e.points.at(-1)![0] > e.points[0]![0]);
+    for (const e of l.edges) assert.ok(e.points.at(-1)![0] > e.points[0]![0], "every edge runs left to right with room between");
   });
 
-  it("with the time scale off, is the same whatever the zoom", () => {
+  it("is the same whatever the zoom", () => {
     const p = proj();
-    assert.deepEqual(
-      layoutGantt(p, schedule(p), { pxPerDay: 6, view: "nodes", timeScale: false }),
-      layoutGantt(p, schedule(p), { pxPerDay: 960, view: "nodes", timeScale: false }),
-    );
+    assert.deepEqual(nodeLayout(p, 6), nodeLayout(p, 960));
   });
 
-  it("puts a node past a longer chain further right, even if it completes earlier", () => {
+  it("keeps every dependency left of everything that needs it, however long the chains", () => {
     const p = proj();
+    // c feeds both b and, directly, the root: it must stay left of b.
     p.edges.push({ dependentId: "r", dependencyId: "c" });
-    const l = layoutGantt(p, schedule(p), { pxPerDay: 100, view: "nodes", timeScale: false });
+    const l = nodeLayout(p);
     const x = (id: string) => l.bars.find((b) => b.id === id)!.x;
     assert.ok(x("r") > x("b") && x("b") > x("c"));
+    // a item that only feeds the root sits right next to it, not out with the leaves
+    assert.equal(x("a"), x("b"));
   });
 
-  it("has the time scale on unless told otherwise", () => {
+  it("puts a long chain's start far left and a quick item close to what it feeds", () => {
     const p = proj();
-    assert.equal(layoutGantt(p, schedule(p), { pxPerDay: 100, view: "nodes" }).timeScaled, true);
+    p.nodes.push(n("e", "1d"), n("f", "1d"));
+    p.edges.push({ dependentId: "d", dependencyId: "e" }, { dependentId: "e", dependencyId: "f" });
+    const l = nodeLayout(p);
+    const x = (id: string) => l.bars.find((b) => b.id === id)!.x;
+    assert.equal(x("f"), 0);
+    assert.ok(x("a") > x("c"), "a is near the root, not in the leaves' column");
+  });
+
+  it("time line view is still time-scaled", () => {
+    const p = proj();
     assert.equal(layoutGantt(p, schedule(p), { pxPerDay: 100 }).timeScaled, true);
   });
 
@@ -382,4 +380,27 @@ describe("edges avoid other nodes", () => {
       }
     });
   }
+});
+
+describe("plan view edges", () => {
+  it("never pass through a box other than their own two ends, in any example project", async () => {
+    const { EXAMPLES } = await import("./demo/examples.ts");
+    for (const example of EXAMPLES) {
+      const { main: p } = example.build();
+      const l = layoutGantt(p, schedule(p), { pxPerDay: 100, view: "nodes" });
+      const boxes = l.bars.map((b) => ({ id: b.id, x0: b.x, x1: b.x + b.width, y0: b.row * l.rowHeight + (l.rowHeight - l.barHeight) / 2, y1: 0 }));
+      for (const b of boxes) b.y1 = b.y0 + l.barHeight;
+      for (const e of l.edges) {
+        for (let i = 1; i < e.points.length; i++) {
+          const [ax, ay] = e.points[i - 1]!;
+          const [bx, by] = e.points[i]!;
+          for (const b of boxes) {
+            if (b.id === e.dependencyId || b.id === e.dependentId) continue;
+            const hits = Math.min(ax, bx) < b.x1 - 1 && Math.max(ax, bx) > b.x0 + 1 && Math.min(ay, by) < b.y1 - 1 && Math.max(ay, by) > b.y0 + 1;
+            assert.ok(!hits, `${example.id}: ${e.dependencyId} → ${e.dependentId} crosses ${b.id}`);
+          }
+        }
+      }
+    }
+  });
 });

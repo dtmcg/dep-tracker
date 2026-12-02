@@ -121,7 +121,7 @@ test.describe("on a phone-sized screen", () => {
     await expect(page.getByRole("heading", { name: "Mobile relaunch" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     const toolbar = page.getByRole("toolbar", { name: "Timeline controls" });
-    for (const name of ["Time line view", "Plan view", "Zoom out", "Zoom in", "Fit", "Today"]) {
+    for (const name of ["Time line view", "Plan view", "List view", "Zoom out", "Zoom in", "Fit", "Today"]) {
       await inViewport(page, toolbar.getByRole("button", { name, exact: true }));
     }
     await inViewport(page, page.getByRole("button", { name: "Start new" }));

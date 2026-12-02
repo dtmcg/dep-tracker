@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_VIEW, loadShowTimes, loadTimeScale, loadView, saveShowTimes, saveTimeScale, saveView, VIEWS } from "./viewMode.ts";
+import { DEFAULT_VIEW, loadShowTimes, loadView, saveShowTimes, saveView, VIEWS } from "./viewMode.ts";
 
 const memory = (initial: Record<string, string> = {}) => {
   const data = { ...initial };
@@ -8,9 +8,9 @@ const memory = (initial: Record<string, string> = {}) => {
 };
 
 describe("view mode", () => {
-  it("offers the time line view and plan view, time line first", () => {
-    assert.deepEqual(VIEWS.map((v) => v.id), ["timeline", "nodes"]);
-    assert.deepEqual(VIEWS.map((v) => v.name), ["Time line view", "Plan view"]);
+  it("offers the time line view, plan view and list view, time line first", () => {
+    assert.deepEqual(VIEWS.map((v) => v.id), ["timeline", "nodes", "list"]);
+    assert.deepEqual(VIEWS.map((v) => v.name), ["Time line view", "Plan view", "List view"]);
     assert.equal(DEFAULT_VIEW, "timeline");
   });
 
@@ -22,6 +22,8 @@ describe("view mode", () => {
     const store = memory();
     saveView(store, "nodes");
     assert.equal(loadView(store), "nodes");
+    saveView(store, "list");
+    assert.equal(loadView(store), "list");
   });
 
   it("ignores a stored value it doesn't know", () => {
@@ -39,26 +41,6 @@ describe("view mode", () => {
     };
     assert.equal(loadView(blocked), "timeline");
     assert.doesNotThrow(() => saveView(blocked, "nodes"));
-  });
-});
-
-describe("time scale", () => {
-  it("is on until switched off", () => {
-    assert.equal(loadTimeScale(memory()), true);
-  });
-
-  it("remembers the choice", () => {
-    const store = memory();
-    saveTimeScale(store, false);
-    assert.equal(loadTimeScale(store), false);
-    saveTimeScale(store, true);
-    assert.equal(loadTimeScale(store), true);
-  });
-
-  it("copes with storage that throws", () => {
-    const broken = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); } };
-    assert.equal(loadTimeScale(broken), true);
-    assert.doesNotThrow(() => saveTimeScale(broken, false));
   });
 });
 

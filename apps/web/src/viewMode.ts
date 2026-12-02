@@ -1,7 +1,8 @@
-/** How the chart draws nodes: bars sized by work time on a time line, or uniform boxes placed where each one completes. */
+/** How the project is shown: bars sized by work time on a time line, a dependency graph of uniform boxes, or a list. */
 export const VIEWS = [
   { id: "timeline", name: "Time line view" },
   { id: "nodes", name: "Plan view" },
+  { id: "list", name: "List view" },
 ] as const;
 export type ViewMode = (typeof VIEWS)[number]["id"];
 export const DEFAULT_VIEW: ViewMode = "timeline";
@@ -24,25 +25,6 @@ export function loadView(storage: ViewStorage): ViewMode {
 export function saveView(storage: ViewStorage, view: ViewMode): void {
   try {
     storage.setItem(KEY, view);
-  } catch {
-    // The choice just won't outlast this tab.
-  }
-}
-
-const SCALE_KEY = "dep-tracker.timescale";
-
-/** Plan view only: whether boxes sit where they complete on the time line (the default) or are spaced evenly by dependency depth. */
-export function loadTimeScale(storage: ViewStorage): boolean {
-  try {
-    return storage.getItem(SCALE_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-export function saveTimeScale(storage: ViewStorage, on: boolean): void {
-  try {
-    storage.setItem(SCALE_KEY, on ? "on" : "off");
   } catch {
     // The choice just won't outlast this tab.
   }

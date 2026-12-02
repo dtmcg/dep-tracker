@@ -68,11 +68,11 @@ const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export function layoutGantt(
   project: Project,
   sched: Schedule,
-  { pxPerDay, view = "timeline", timeScale = true }: { pxPerDay: number; view?: ViewMode; timeScale?: boolean },
+  { pxPerDay, view = "timeline" }: { pxPerDay: number; view?: ViewMode },
 ): GanttLayout {
   const nodesView = view === "nodes";
-  // Plan view with the time scale off: columns by dependency depth, every step the same width.
-  const even = nodesView && !timeScale;
+  // Plan view is a dependency graph with no time axis: columns by dependency depth, every step the same width.
+  const even = nodesView;
   const ROW_H = nodesView ? NODE_ROW_HEIGHT : ROW_HEIGHT;
   const BAR_H = nodesView ? NODE_HEIGHT : BAR_HEIGHT;
   const axisOffset = nodesView && !even ? NODE_WIDTH : 0;
@@ -108,19 +108,24 @@ export function layoutGantt(
   // bar it would overlap in time, so a node is moved to the nearest free row.
   // Time line: a bar spans its work, and may touch the next one. Plan view: a fixed box ending at the completion
   // time, with a small gap to its neighbours.
-  // Even spacing: a node's column is the longest chain of dependencies beneath it, so every dependency is to its left.
-  const depths = new Map<string, number>();
-  const depthOf = (id: string, path: Set<string>): number => {
-    const known = depths.get(id);
+  // Plan view: a node's column counts back from the root along the longest chain of dependents above it, so every
+  // dependency is left of what needs it and an item sits just before the first thing that needs it, not out with
+  // the leaves. Items nothing depends on (the root, and anything unconnected) take the last column.
+  const dependents = new Map<string, string[]>(ids.map((id) => [id, []]));
+  for (const e of project.edges) dependents.get(e.dependencyId)?.push(e.dependentId);
+  const ranks = new Map<string, number>();
+  const rankOf = (id: string, path: Set<string>): number => {
+    const known = ranks.get(id);
     if (known !== undefined) return known;
     if (path.has(id)) return 0;
     path.add(id);
-    const d = deps.get(id)!.filter(timed).reduce((most, k) => Math.max(most, depthOf(k, path) + 1), 0);
+    const r = (dependents.get(id) ?? []).filter(timed).reduce((most, k) => Math.max(most, rankOf(k, path) + 1), 0);
     path.delete(id);
-    depths.set(id, d);
-    return d;
+    ranks.set(id, r);
+    return r;
   };
-  const columnX = (id: string) => depthOf(id, new Set()) * (NODE_WIDTH + COLUMN_GAP);
+  const maxRank = Math.max(0, ...ids.filter(timed).map((id) => rankOf(id, new Set())));
+  const columnX = (id: string) => (maxRank - rankOf(id, new Set())) * (NODE_WIDTH + COLUMN_GAP);
   const xOf = (id: string) => (even ? columnX(id) : nodesView ? px(endOf(id) - origin) : px(startOf(id) - origin));
   const wOf = (id: string) => (nodesView ? NODE_WIDTH : Math.max(px(endOf(id) - startOf(id)), 2));
   const reach = (id: string) => xOf(id) + wOf(id) + (nodesView ? NODE_GAP : -TOUCH_TOLERANCE);
@@ -210,9 +215,22 @@ export function layoutGantt(
       const y0 = mid(from.row);
       const x1 = to.x;
       const y1 = mid(to.row);
-      if (y0 === y1) return [{ dependentId: e.dependentId, dependencyId: e.dependencyId, points: [[x0, y0], [x1, y1]] }];
+      const skipsColumns = even && x1 - x0 > COLUMN_GAP + 1;
+      if (y0 === y1 && !skipsColumns) return [{ dependentId: e.dependentId, dependencyId: e.dependencyId, points: [[x0, y0], [x1, y1]] }];
       let points: [number, number][];
-      if (nodesView && x1 - x0 < 2 * EDGE_STUB) {
+      if (skipsColumns) {
+        // Plan view, with columns in between: leave into the gap after the dependency, run along the gap between
+        // rows next to the dependent's row (no box sits there), and come into the dependent from its own gap.
+        const channel = y1 > y0 ? y1 - ROW_H / 2 : y1 + ROW_H / 2;
+        points = [
+          [x0, y0],
+          [x0 + COLUMN_GAP / 2, y0],
+          [x0 + COLUMN_GAP / 2, channel],
+          [x1 - COLUMN_GAP / 2, channel],
+          [x1 - COLUMN_GAP / 2, y1],
+          [x1, y1],
+        ];
+      } else if (nodesView && x1 - x0 < 2 * EDGE_STUB) {
         // The dependent's box starts before the dependency's ends: leave the right side, run along the gap
         // between rows, and come into the dependent's left side.
         const channel = y1 > y0 ? y1 - ROW_H / 2 : y1 + ROW_H / 2;

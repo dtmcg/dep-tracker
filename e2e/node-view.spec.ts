@@ -3,9 +3,9 @@ import { addDependency, bar, details, newProject, openFromList } from "./helpers
 
 const box = async (page: import("playwright/test").Page, title: string) => (await bar(page, title).getByTestId("bar").boundingBox())!;
 
-// Plan view draws the same data as uniform rounded boxes (title and completion date), each ending where the
-// node is estimated to complete. Everything else about the graph stays the same.
-test("plan view: uniform boxes at their completion, same interactions, remembered choice", async ({ page }) => {
+// Plan view draws the same data as uniform rounded boxes (title and completion date) in a dependency graph.
+// Everything else about the graph stays the same.
+test("plan view: uniform boxes, same interactions, remembered choice", async ({ page }) => {
   const folder = await newProject(page, { start: "2026-11-02T09:00", root: "Release", work: "2d" });
   await addDependency(page, "Release", "Short", "1d");
   await addDependency(page, "Release", "Long", "5d");
@@ -35,10 +35,9 @@ test("plan view: uniform boxes at their completion, same interactions, remembere
   await expect(bar(page, "Short").getByTestId("completion")).toHaveAttribute("datetime", "2026-11-03T09:00:00.000Z");
   await expect(bar(page, "Short").getByTestId("bar")).toContainText("3 Nov 2026");
 
-  // Boxes end at their completion: Long (5d) ends later than Short (1d), by 4 days of axis
-  const shortEnd = s.x + s.width;
-  const longEnd = l.x + l.width;
-  expect(longEnd).toBeGreaterThan(shortEnd);
+  // Both feed the root, so they share a column, left of it
+  expect(Math.abs(s.x - l.x)).toBeLessThan(1);
+  expect(r.x).toBeGreaterThan(s.x + s.width);
 
   // The same interactions: select highlights dependencies, edges animate, details open
   const panel = await details(page, "Release");

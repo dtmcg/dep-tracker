@@ -114,13 +114,15 @@ The app remembers every project you create, open or import, and offers them in a
 
 Time runs left to right. Vertically the chart is balanced like a tree: each node sits at the midpoint of its dependencies, recursively, so the success criteria ends up in the middle and the chart re-balances as you add dependencies. Bars that follow one another in time may share a row; if a label doesn't fit before the next bar it moves inside the bar, and opens in full on hover or selection. Nodes that can't be scheduled go in a band at the bottom, and anything not linked to the success criteria goes below its tree.
 
-## Time line view and plan view
+## Views: time line, plan and list
 
-The chart has two views, switched from the toolbar above it (the choice is remembered). **Time line view** is the original: a bar per node, as long as its work time. **Plan view** draws the same data as simple rounded boxes of one size, each showing the title and completion date and ending at the point on the time axis where the node is estimated to complete. Selection highlighting, animated edges, label colours, zoom, cycle and reference markers and the details panel work the same in both.
+The toolbar above the chart switches between three views, and the choice is remembered. Selection highlighting, label colours, cycle and reference markers and the details panel work the same in all three.
 
-In plan view a **Time scale** checkbox appears in the toolbar. Untick it to even the layout out: boxes sit in equally spaced columns by dependency depth (leaves on the left, the success criteria on the right) instead of at their completion dates, and the time axis, zoom controls and Today marker are hidden. Tick it again to return to the time axis. The checkbox is not shown in time line view, and the choice is remembered.
+- **Time line view** is the original: a bar per item, as long as its work time, on a time axis with zoom, Fit and Today.
+- **Plan view** is a dependency graph with no time axis. Items are square boxes showing their earliest start, work time and completion, in evenly spaced columns: each item sits in the column just before the first thing that needs it, so every dependency is to the left of what depends on it and the success criteria is on the right. Edges that skip columns run in the gaps between rows rather than through other boxes.
+- **List view** shows every item as a row in the order work can happen (earliest start, then earliest finish), with its labels, work time, start and done dates, how many dependencies it has and how many items need it, and its resources. Items that can't be scheduled come last with the reason. Click a title to open its details; the rows it depends on and the rows that need it are shaded. On a phone each row becomes a card.
 
-Plan view boxes are square and show the node's earliest start, its work time and its completion. Dates show just the day by default; tick **Exact times** in the toolbar to add the hours and minutes everywhere a date is shown (chart, details panel, project header). The choice is remembered.
+Dates show just the day by default; tick **Exact times** in the toolbar to add the hours and minutes everywhere a date is shown. The choice is remembered.
 
 ## Resourcing (feature flag)
 
