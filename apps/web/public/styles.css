@@ -412,3 +412,35 @@ button.icon:disabled { opacity: 0.4; cursor: not-allowed; }
 .demo-new { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin-top: 0.7rem; }
 .demo-new label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; flex: 1 1 14rem; }
 .demo-controls select { width: auto; max-width: 22rem; }
+
+/* Phones: one column, compact chrome, the chart near the top, and details as a bottom sheet. */
+@media (max-width: 640px) {
+  .shell { padding: 12px 12px 40px; }
+  .brand { margin-bottom: 12px; align-items: center; }
+  .brand-sub { display: none; }
+  .demo-bar { padding: 8px 10px; }
+  .demo-bar .demo-note { font-size: 13px; margin-bottom: 8px; }
+  .demo-controls label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .demo-controls select { flex: 1 1 0; min-width: 0; max-width: none; }
+  .demo-controls .demo-blurb { display: none; }
+  .project-header { gap: 8px; margin: 4px 0 10px; }
+  .project-header h1 { font-size: 20px; }
+  .header-actions { flex-wrap: wrap; gap: 6px; }
+  .label-key, .resource-pool { padding: 6px 10px; margin-bottom: 8px; }
+  .label-key ul, .resource-head { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  .label-key li, .resource-head > * { flex: none; }
+  .colour-popover { position: fixed; left: 12px; right: 12px; bottom: 12px; top: auto; z-index: 60; }
+  .gantt-toolbar { flex-wrap: wrap; row-gap: 6px; }
+  .view-switch, .scale-toggle { margin-right: 4px; }
+  .gantt-scroll { height: clamp(260px, 55vh, 600px); }
+  .workspace.with-panel { padding-bottom: 60vh; }
+  .details-panel {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 50;
+    max-height: 60vh; overflow: auto; border-radius: 16px 16px 0 0; border-bottom: 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
+  }
+}
+@media (pointer: coarse) {
+  button.small, .ghost.small { min-height: 36px; }
+}

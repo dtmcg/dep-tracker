@@ -30,7 +30,7 @@ export function App({ demo }: { demo?: MemoryBackend } = {}) {
     <FeaturesContext.Provider value={features}>
     <main className="shell">
       <div className="brand">
-        <strong>dep-tracker</strong> Project dependency manager
+        <strong>dep-tracker</strong> <span className="brand-sub">Project dependency manager</span>
         <ThemePicker />
       </div>
       {demo && <DemoBar backend={demo} onOpened={show} />}

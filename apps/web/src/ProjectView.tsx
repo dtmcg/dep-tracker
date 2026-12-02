@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { DetailsPanel } from "./DetailsPanel.tsx";
 import { ShowTimesContext, useDateFormatter } from "./dateDisplay.tsx";
 import { useFeatures } from "./features.tsx";
@@ -39,6 +39,12 @@ function ProjectScreen({
   const { snapshot, saveState, notice } = session;
   const { project } = snapshot;
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const workspace = useRef<HTMLDivElement>(null);
+  // On a phone the details open as a sheet over the bottom of the screen: bring the chart to the top so the
+  // selected item stays in view above it.
+  useEffect(() => {
+    if (selectedId && window.matchMedia?.("(max-width: 640px)").matches) workspace.current?.scrollIntoView({ block: "start" });
+  }, [selectedId]);
   const [exporting, setExporting] = useState(false);
   const [activeLabels, setActiveLabels] = useState<Set<string>>(new Set());
   const toggleLabel = (label: string) =>
@@ -141,7 +147,7 @@ function ProjectScreen({
 
       {resourcing && <ResourcePool project={project} onApply={session.apply} />}
 
-      <div className={selected ? "workspace with-panel" : "workspace"}>
+      <div ref={workspace} className={selected ? "workspace with-panel" : "workspace"}>
         <Gantt
           project={project}
           schedule={snapshot.schedule}

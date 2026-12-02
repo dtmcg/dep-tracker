@@ -105,3 +105,50 @@ test("Start new gives a project with only its success criteria node, which can b
   await expect(page.getByRole("heading", { name: "Office move" })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(1);
 });
+
+test.describe("on a phone-sized screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  const inViewport = async (page: import("playwright/test").Page, locator: import("playwright/test").Locator) => {
+    const box = await locator.boundingBox();
+    expect(box, "element is rendered").not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390 + 0.5);
+  };
+
+  test("nothing overflows sideways, and every chart control is reachable", async ({ page }) => {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { name: "Mobile relaunch" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const toolbar = page.getByRole("toolbar", { name: "Timeline controls" });
+    for (const name of ["Time line view", "Plan view", "Zoom out", "Zoom in", "Fit", "Today"]) {
+      await inViewport(page, toolbar.getByRole("button", { name, exact: true }));
+    }
+    await inViewport(page, page.getByRole("button", { name: "Start new" }));
+    await inViewport(page, page.getByRole("button", { name: "Reset example" }));
+  });
+
+  test("the chart is near the top, and labels and resources each take one scrollable row", async ({ page }) => {
+    await page.goto(url);
+    const chart = await page.getByRole("toolbar", { name: "Timeline controls" }).boundingBox();
+    expect(chart!.y).toBeLessThan(844 * 0.75);
+    const labels = page.getByRole("region", { name: "Label key" }).locator("ul");
+    const pool = page.getByRole("region", { name: "Resource pool" });
+    for (const strip of [labels, pool]) expect((await strip.boundingBox())!.height).toBeLessThan(70);
+  });
+
+  test("tapping an item opens its details as a sheet over the chart, which closes again", async ({ page }) => {
+    await page.goto(url);
+    await bar(page, "QA sign-off").tap();
+    const panel = page.getByRole("complementary", { name: /QA sign-off/ });
+    await expect(panel).toBeVisible();
+    const box = (await panel.boundingBox())!;
+    expect(box.y).toBeGreaterThan(844 * 0.2);
+    expect(box.y + box.height).toBeLessThanOrEqual(844 + 1);
+    await inViewport(page, panel);
+    // the chart is still on screen above it
+    expect((await bar(page, "QA sign-off").boundingBox())!.y).toBeLessThan(box.y);
+    await panel.getByRole("button", { name: /Close/ }).tap();
+    await expect(panel).toHaveCount(0);
+  });
+});

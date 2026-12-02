@@ -145,6 +145,10 @@ With `--resourcing` on, a selected work item's details panel has a **Resources n
 
 It is saved in a `resources` column of `nodes.csv`, e.g. `Developer x 2 (min 1, max 3); Tester` (a type with no number needs 1, or its minimum if it has one). The column only appears once some work item needs a resource. Removing a type from the pool also clears it from the work items that needed it (undo restores both).
 
+## Phones
+
+The app (and the online demo) works on phone-sized screens. Below 640px wide the header and demo bar compact down, labels and resources become single rows you swipe sideways, the chart toolbar wraps instead of overflowing, touch scrolls the chart natively, and tapping an item opens its details as a sheet over the bottom of the screen, with the chart scrolled into view above it.
+
 ## Online demo (GitHub Pages)
 
 **Live demo: https://dtmcg.github.io/dep-tracker/**

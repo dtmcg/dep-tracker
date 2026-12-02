@@ -187,6 +187,8 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
       return;
     }
     if (target.closest("button, a, input, select, textarea")) return;
+    // Touch and pen scroll the chart natively; dragging to pan is for the mouse.
+    if (e.pointerType !== "mouse") return;
     const startX = e.clientX;
     const startY = e.clientY;
     const left = el.scrollLeft;
