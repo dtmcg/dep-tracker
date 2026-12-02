@@ -31,14 +31,14 @@ describe("every example", () => {
     for (const e of EXAMPLES) assert.ok(e.blurb.length > 10, e.id);
   });
 
-  it("offers at least five examples, with the two pharma lines among the rich ones", () => {
-    assert.ok(EXAMPLES.length >= 5);
-    for (const id of ["tablet-line", "fill-finish"]) assert.equal(EXAMPLES.find((e) => e.id === id)?.rich, true, id);
+  it("offers five examples, with the pharma line among the rich ones", () => {
+    assert.equal(EXAMPLES.length, 5);
+    for (const id of ["tablet-line"]) assert.equal(EXAMPLES.find((e) => e.id === id)?.rich, true, id);
   });
 });
 
 describe("the rich examples show every feature", () => {
-  for (const id of ["tablet-line", "fill-finish"]) {
+  for (const id of ["tablet-line"]) {
     it(`${id}: resource pool, min/max limits, a not-before or long chain, an unestimated item, a resolved reference`, async () => {
       const opened = backend().loadExample(id);
       const { project, schedule, externals } = opened;

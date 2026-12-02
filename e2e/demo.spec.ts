@@ -60,7 +60,7 @@ test("the demo opens the Mobile relaunch sample with no backend, and edits stay 
 test("the example picker swaps in each example and drops edits to the last one", async ({ page }) => {
   await page.goto(url);
   const picker = page.getByLabel("Example project");
-  await expect(picker.locator("option")).toHaveCount(6);
+  await expect(picker.locator("option")).toHaveCount(5);
 
   await picker.selectOption({ label: "Annual conference" });
   await expect(page.getByRole("heading", { name: "Annual conference" })).toBeVisible();
@@ -71,9 +71,6 @@ test("the example picker swaps in each example and drops edits to the last one",
   await expect(page.getByRole("heading", { name: "Install and qualify a tablet manufacturing line" })).toBeVisible();
   await expect(bar(page, "Line qualified and releasing GMP batches")).toBeVisible();
   await expect(page.getByText("Validation Engineer").first()).toBeVisible();
-
-  await picker.selectOption({ label: "Pharma: sterile fill-finish line" });
-  await expect(page.getByRole("heading", { name: "Install and qualify a fill-finish line" })).toBeVisible();
 });
 
 test("a pharma example's reference opens the other project, and Reset example brings back the picked one", async ({ page }) => {

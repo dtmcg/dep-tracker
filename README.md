@@ -114,13 +114,13 @@ The app remembers every project you create, open or import, and offers them in a
 
 Time runs left to right. Vertically the chart is balanced like a tree: each node sits at the midpoint of its dependencies, recursively, so the success criteria ends up in the middle and the chart re-balances as you add dependencies. Bars that follow one another in time may share a row; if a label doesn't fit before the next bar it moves inside the bar, and opens in full on hover or selection. Nodes that can't be scheduled go in a band at the bottom, and anything not linked to the success criteria goes below its tree.
 
-## Time line view and plan mode
+## Time line view and plan view
 
-The chart has two views, switched from the toolbar above it (the choice is remembered). **Time line view** is the original: a bar per node, as long as its work time. **Plan mode** draws the same data as simple rounded boxes of one size, each showing the title and completion date and ending at the point on the time axis where the node is estimated to complete. Selection highlighting, animated edges, label colours, zoom, cycle and reference markers and the details panel work the same in both.
+The chart has two views, switched from the toolbar above it (the choice is remembered). **Time line view** is the original: a bar per node, as long as its work time. **Plan view** draws the same data as simple rounded boxes of one size, each showing the title and completion date and ending at the point on the time axis where the node is estimated to complete. Selection highlighting, animated edges, label colours, zoom, cycle and reference markers and the details panel work the same in both.
 
-In plan mode a **Time scale** checkbox appears in the toolbar. Untick it to even the layout out: boxes sit in equally spaced columns by dependency depth (leaves on the left, the success criteria on the right) instead of at their completion dates, and the time axis, zoom controls and Today marker are hidden. Tick it again to return to the time axis. The checkbox is not shown in time line view, and the choice is remembered.
+In plan view a **Time scale** checkbox appears in the toolbar. Untick it to even the layout out: boxes sit in equally spaced columns by dependency depth (leaves on the left, the success criteria on the right) instead of at their completion dates, and the time axis, zoom controls and Today marker are hidden. Tick it again to return to the time axis. The checkbox is not shown in time line view, and the choice is remembered.
 
-Plan mode boxes are square and show the node's earliest start, its work time and its completion. Dates show just the day by default; tick **Exact times** in the toolbar to add the hours and minutes everywhere a date is shown (chart, details panel, project header). The choice is remembered.
+Plan view boxes are square and show the node's earliest start, its work time and its completion. Dates show just the day by default; tick **Exact times** in the toolbar to add the hours and minutes everywhere a date is shown (chart, details panel, project header). The choice is remembered.
 
 ## Resourcing (feature flag)
 
@@ -151,7 +151,7 @@ It is saved in a `resources` column of `nodes.csv`, e.g. `Developer x 2 (min 1, 
 
 `npm run build:demo` (or `node scripts/build-demo.mjs`) builds a static copy of the app into `site/`: the same UI, commands, validation, reference resolution and scheduling, but the projects live in memory in the browser, with no backend. Edits are lost on reload.
 
-- **Example picker:** a drop-down at the top swaps in one of six examples: Mobile relaunch, Annual conference and Data migration (simple), Build a house, and two pharma engineering projects that use every feature (a tablet manufacturing line and a sterile fill-finish line: IQ/OQ/PQ validation, long-lead equipment, resource pools with min/max limits, not-before dates, unestimated items and references to other projects, which open in the demo too). Examples live in `apps/web/src/demo/examples.ts`.
+- **Example picker:** a drop-down at the top swaps in one of five examples: Mobile relaunch, Annual conference and Data migration (simple), Build a house, and a pharma engineering project that uses every feature (a tablet manufacturing line: IQ/OQ/PQ validation, long-lead equipment, resource pools with min/max limits, not-before dates, unestimated items and a reference to another project, which opens in the demo too). Examples live in `apps/web/src/demo/examples.ts`.
 - **Start new:** opens a form for a project name and success criteria, then a project with exactly one node. Build it up from there.
 - **Reset example:** puts the picked example (or the blank project) back as it was.
 - Export, import and the folder-based start screen are disabled.

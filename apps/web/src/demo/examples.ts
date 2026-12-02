@@ -201,80 +201,10 @@ const tabletLine = (): { main: Project; others: Record<string, Project> } => ({
   },
 });
 
-/** Water-for-injection loop: a project the fill-finish line depends on. */
-const wfiLoop = (): Project => ({
-  id: "wfi-loop",
-  name: "Water for injection loop",
-  start: "2026-11-02T09:00:00.000Z",
-  rootId: "wfi-ready",
-  nodes: [
-    item("wfi-ready", "WFI loop qualified", "2d", { labels: ["gmp"] }),
-    item("wfi-sample", "Three-week sampling programme", "15d", { labels: ["gmp"] }),
-    item("wfi-install", "Loop piping and still installed", "20d"),
-    item("wfi-still", "WFI still delivered", "60d", { labels: ["long lead"] }),
-  ],
-  edges: [...needs("wfi-ready", "wfi-sample"), ...needs("wfi-sample", "wfi-install"), ...needs("wfi-install", "wfi-still")],
-  labelColours: { gmp, "long lead": longLead },
-});
-
-const fillFinish = (): { main: Project; others: Record<string, Project> } => ({
-  others: { "wfi-loop": wfiLoop() },
-  main: {
-    id: "fill-finish",
-    name: "Install and qualify a fill-finish line",
-    start: "2026-12-01T09:00:00.000Z",
-    rootId: "sterile-release",
-    nodes: [
-      item("sterile-release", "Line qualified and releasing sterile batches", "3d", { labels: ["milestone", "gmp"], resources: [{ typeName: "Quality Engineer", count: 1 }] }),
-      item("media-fill", "Media fill trials (three successful runs)", "12d", {
-        labels: ["gmp", "sterility"],
-        description: "Aseptic process simulation. A failed run means repeating all three.",
-        resources: [{ typeName: "Microbiologist", count: 2, min: 2, max: 3 }, { typeName: "Quality Engineer", count: 1 }],
-      }),
-      item("sterilisation", "Sterilisation and VHP cycle validation", "10d", { labels: ["gmp", "sterility"], resources: [{ typeName: "Validation Engineer", count: 2, min: 1, max: 3 }] }),
-      item("em", "Environmental monitoring qualification", "8d", { labels: ["gmp", "sterility"], resources: [{ typeName: "Microbiologist", count: 1, min: 1, max: 2 }] }),
-      item("oq", "OQ of filler, isolator and capper", "14d", { labels: ["gmp", "validation"], resources: [{ typeName: "Validation Engineer", count: 2, min: 1, max: 3 }, { typeName: "Automation Engineer", count: 1 }] }),
-      item("iq", "IQ of filler, isolator and capper", "8d", { labels: ["gmp", "validation"], resources: [{ typeName: "Validation Engineer", count: 1 }] }),
-      item("commission", "Commissioning and software shakedown", "10d", { labels: ["commissioning"], resources: [{ typeName: "Automation Engineer", count: 2, min: 1, max: 2 }, { typeName: "Mechanical Fitter", count: 1 }] }),
-      item("install", "Isolator and filler installed in the cleanroom", "15d", { labels: ["installation"], resources: [{ typeName: "Mechanical Fitter", count: 3, min: 2, max: 4 }] }),
-      item("fat-sat", "Factory and site acceptance tests", "6d", { labels: ["validation"], resources: [{ typeName: "Automation Engineer", count: 1 }] }),
-      item("filler", "Filling machine and isolator delivered", "84d", { labels: ["long lead"], description: "Twelve weeks from order for the isolator and filler." }),
-      item("po", "Equipment purchase orders placed", "3d", { labels: ["procurement"] }),
-      item("design", "Detailed design and contamination control strategy", "20d", { labels: ["design", "gmp"] }),
-      item("urs", "User requirement specification approved", "5d", { labels: ["design", "gmp"] }),
-      reference("wfi", "Water for injection loop", "wfi-loop", { labels: ["gmp"] }),
-      item("leak", "Lyophiliser and capping line aligned", "", { labels: ["risk"], description: "Not estimated yet, so it is flagged and ignored in the dates." }),
-    ],
-    edges: [
-      ...needs("sterile-release", "media-fill", "sterilisation", "em"),
-      ...needs("media-fill", "oq"),
-      ...needs("sterilisation", "oq"),
-      ...needs("em", "oq"),
-      ...needs("oq", "iq"),
-      ...needs("iq", "commission"),
-      ...needs("commission", "install", "wfi", "leak"),
-      ...needs("install", "fat-sat"),
-      ...needs("fat-sat", "filler"),
-      ...needs("filler", "po"),
-      ...needs("po", "design"),
-      ...needs("design", "urs"),
-    ],
-    labelColours: { milestone: "#0f766e", gmp, sterility: "#0e7490", validation: "#2563eb", "long lead": longLead, commissioning: "#0891b2", installation: "#b45309", procurement: "#db2777", design: "#4f46e5", risk: "#dc2626" },
-    resourceTypes: [
-      pool("Validation Engineer", [["Aine", "70d"], ["Barry", "70d"], ["Clodagh", "40d"]]),
-      pool("Microbiologist", [["Donal", "60d"], ["Edel", "60d"], ["Fergal", ""]]),
-      pool("Automation Engineer", [["Grainne", ""], ["Henry", "50d"]]),
-      pool("Mechanical Fitter", [["Ita", ""], ["Joe", ""], ["Kevin", "40d"]]),
-      pool("Quality Engineer", [["Lorna", ""]]),
-    ],
-  },
-});
-
 export const EXAMPLES: Example[] = [
   { id: "mobile", name: "Mobile relaunch (sample)", blurb: "A small app release with labels, a not-before date and a resource pool.", rich: true, build: () => ({ main: sampleProject() }) },
   { id: "conference", name: "Annual conference", blurb: "Simple: labels and dependencies only.", rich: false, build: () => ({ main: conference() }) },
   { id: "migration", name: "Data migration", blurb: "Simple: a cut-over with risk and test labels.", rich: false, build: () => ({ main: migration() }) },
   { id: "house", name: "Build a house", blurb: "Trades as resources with min/max limits, not-before dates and an unestimated item.", rich: true, build: () => ({ main: house() }) },
   { id: "tablet-line", name: "Pharma: tablet manufacturing line", blurb: "Everything: IQ/OQ/PQ validation, long-lead equipment, a referenced HVAC project, resource limits, unestimated items.", rich: true, build: tabletLine },
-  { id: "fill-finish", name: "Pharma: sterile fill-finish line", blurb: "Everything, sterile style: isolator, sterilisation and media fill trials, a referenced WFI project.", rich: true, build: fillFinish },
 ];

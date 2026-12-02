@@ -3,9 +3,9 @@ import { addDependency, bar, details, newProject, openFromList } from "./helpers
 
 const box = async (page: import("playwright/test").Page, title: string) => (await bar(page, title).getByTestId("bar").boundingBox())!;
 
-// Plan mode draws the same data as uniform rounded boxes (title and completion date), each ending where the
+// Plan view draws the same data as uniform rounded boxes (title and completion date), each ending where the
 // node is estimated to complete. Everything else about the graph stays the same.
-test("plan mode: uniform boxes at their completion, same interactions, remembered choice", async ({ page }) => {
+test("plan view: uniform boxes at their completion, same interactions, remembered choice", async ({ page }) => {
   const folder = await newProject(page, { start: "2026-11-02T09:00", root: "Release", work: "2d" });
   await addDependency(page, "Release", "Short", "1d");
   await addDependency(page, "Release", "Long", "5d");
@@ -17,8 +17,8 @@ test("plan mode: uniform boxes at their completion, same interactions, remembere
   const longBar = await box(page, "Long");
   expect(longBar.width / shortBar.width).toBeCloseTo(5, 0);
 
-  await page.getByRole("button", { name: "Plan mode" }).click();
-  await expect(page.getByRole("button", { name: "Plan mode" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Plan view" }).click();
+  await expect(page.getByRole("button", { name: "Plan view" })).toHaveAttribute("aria-pressed", "true");
   await expect(bar(page, "Short")).toHaveAttribute("data-view", "nodes");
 
   // Same size and shape whatever the work time, and tall enough for title and date
@@ -48,14 +48,14 @@ test("plan mode: uniform boxes at their completion, same interactions, remembere
 
   // The choice is remembered when the project is opened again
   await openFromList(page, folder);
-  await expect(page.getByRole("button", { name: "Plan mode" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Plan view" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("plan mode: switching back restores the bars", async ({ page }) => {
+test("plan view: switching back restores the bars", async ({ page }) => {
   await newProject(page, { start: "2026-11-02T09:00", root: "Release", work: "2d" });
   await addDependency(page, "Release", "Short", "1d");
   await addDependency(page, "Release", "Long", "5d");
-  await page.getByRole("button", { name: "Plan mode" }).click();
+  await page.getByRole("button", { name: "Plan view" }).click();
   await page.getByRole("button", { name: "Time line view" }).click();
   const [s, l] = [await box(page, "Short"), await box(page, "Long")];
   expect(l.width / s.width).toBeCloseTo(5, 0);
