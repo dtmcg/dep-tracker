@@ -9,6 +9,8 @@ import { edgePath } from "./paths.ts";
 import { activeResources as resourcesOn, resourceColour } from "./resources.ts";
 import { loadView, saveView, VIEWS, type ViewMode } from "./viewMode.ts";
 
+/** Roughly how wide a title is in a bar (12.5px, semibold), with the bar's padding. */
+const titleWidth = (title: string) => title.length * 7 + 20;
 const PLAN_MIN_SCALE = 0.5;
 const PLAN_MAX_SCALE = 1.5;
 /** Room to the right of the last bar for its title and date. */
@@ -386,6 +388,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
             const times = schedule.nodes[b.id];
             const isRoot = b.id === project.rootId;
             const on = labelsOn(node, activeLabels);
+            const titleInside = !nodesView && b.timed && b.width >= titleWidth(node.title);
             const needs = resourcesOn(node, activeResources);
             const ringColours = [...on.map((label) => labelColour(project, label)), ...needs.map((t) => resourceColour(project, t))];
             const rings = ringColours.map((colour, i) => `0 0 0 ${2 + i * 3}px ${colour}`).join(", ");
@@ -466,10 +469,9 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
                         )}
                       </>
                     ) : (
-                      /* When the next bar on the row leaves no room for the label, the title goes inside the bar. */
-                      b.labelMax !== null &&
-                      b.labelMax < SQUEEZED_LABEL &&
-                      b.width >= 40 && (
+                      /* The title goes inside the bar when it fits there, or when the next bar on the row leaves no
+                         room for the label outside. */
+                      (titleInside || (b.labelMax !== null && b.labelMax < SQUEEZED_LABEL && b.width >= 40)) && (
                         <span className="bar-inner" aria-hidden="true">
                           {node.title}
                         </span>
@@ -486,7 +488,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
                   />
                   {!nodesView && (
                   <span className="bar-label" style={b.labelMax === null ? undefined : { maxWidth: b.labelMax }}>
-                    <span className="bar-title">{node.title}</span>
+                    {!titleInside && <span className="bar-title">{node.title}</span>}
                     {times ? (
                       <time data-testid="completion" dateTime={times.completion}>
                         {formatDate(times.completion)}

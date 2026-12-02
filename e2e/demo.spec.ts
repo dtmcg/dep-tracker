@@ -262,3 +262,56 @@ test("desktop rail: long resource names stay inside the rail, with their control
   const expand = (await page.getByRole("button", { name: "Show Commissioning Technician resources" }).boundingBox())!;
   expect(expand.x + expand.width).toBeLessThanOrEqual(rail.x + rail.width);
 });
+
+test.describe("details panel (direction A)", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("one main action, quiet secondary ones, and a neutral Limits", async ({ page }) => {
+    await page.goto(url);
+    await bar(page, "QA sign-off").click();
+    const panel = page.getByRole("complementary", { name: "Details of QA sign-off" });
+    const filled = async (name: string) =>
+      panel.getByRole("button", { name, exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)");
+    expect(await filled("Edit")).toBe(true);
+    for (const name of ["Add dependency", "Add reference to another project", "Add resource requirement", "Delete item"]) {
+      expect(await filled(name), name).toBe(false);
+    }
+    const limits = panel.getByRole("button", { name: "Limits" }).first();
+    const [colour, danger] = await limits.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(document.documentElement).getPropertyValue("--danger")]);
+    expect(colour).not.toBe(danger.trim());
+    // the item's labels are chips, not text boxes
+    const chip = panel.getByRole("region", { name: "Labels" }).locator("li", { hasText: "team:qa" });
+    expect((await chip.boundingBox())!.width).toBeLessThan(160);
+  });
+
+  test("speaks of items, not nodes", async ({ page }) => {
+    await page.goto(url);
+    await expect(page.getByText(/\b8 items\b/)).toBeVisible();
+    await bar(page, "QA sign-off").click();
+    const panel = page.getByRole("complementary", { name: "Details of QA sign-off" });
+    await expect(panel.getByRole("option", { name: "Choose an item…" })).toHaveCount(1);
+    await expect(page.getByText(/\bnodes?\b/)).toHaveCount(0);
+  });
+});
+
+test.describe("time line labels (direction A)", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("titles sit inside bars wide enough for them, and outside labels hide the edges behind them", async ({ page }) => {
+    await page.goto(url);
+    await page.getByLabel("Example project").selectOption({ label: "Pharma: tablet manufacturing line" });
+    const press = bar(page, "Tablet press delivered");
+    await expect(press.locator(".bar-inner")).toHaveText("Tablet press delivered");
+    await expect(press.locator(".bar-label .bar-title")).toHaveCount(0); // not said twice
+    await expect(press.getByTestId("completion")).toBeVisible(); // the date is still there
+    const fat = bar(page, "Factory acceptance test at the vendor");
+    await expect(fat.locator(".bar-inner")).toHaveCount(0);
+    await expect(fat.locator(".bar-label .bar-title")).toHaveText("Factory acceptance test at the vendor");
+    const bg = await fat.locator(".bar-label").evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).not.toBe("rgba(0, 0, 0, 0)");
+    // on hover, the whole label shows on its own backing, nothing spilling past it
+    await bar(page, "OQ: operational qualification").locator(".bar").hover();
+    const fits = await bar(page, "OQ: operational qualification").locator(".bar-label").evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+    expect(fits).toBe(true);
+  });
+});

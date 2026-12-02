@@ -80,7 +80,7 @@ function ProjectScreen({
         <div>
           <h1 id="project-name">{project.name}</h1>
           <span className="meta">
-            {project.nodes.length} node{project.nodes.length === 1 ? "" : "s"} · starts {formatDate(project.start)} ·{" "}
+            {project.nodes.length} item{project.nodes.length === 1 ? "" : "s"} · starts {formatDate(project.start)} ·{" "}
             {features.demo ? (
               <span>example, kept in memory</span>
             ) : (
@@ -138,7 +138,7 @@ function ProjectScreen({
         <section className="cycle-banner" role="region" aria-label="Project cycles">
           <strong>
             {snapshot.schedule.projectCycles.length === 1 ? "A loop between projects" : `${snapshot.schedule.projectCycles.length} loops between projects`} — the
-            references below lead back to a project already in the chain, so the nodes that depend on them can't be scheduled.
+            references below lead back to a project already in the chain, so the items that depend on them can't be scheduled.
           </strong>
           <ul>
             {snapshot.schedule.projectCycles.map(({ nodeId, path }) => (
@@ -233,7 +233,7 @@ function CycleBanner({ cycles, titleOf, onSelect }: { cycles: string[][]; titleO
   return (
     <section className="cycle-banner" role="region" aria-label="Dependency cycles">
       <strong>
-        {cycles.length === 1 ? "A dependency cycle" : `${cycles.length} dependency cycles`} — these nodes and everything that depends on
+        {cycles.length === 1 ? "A dependency cycle" : `${cycles.length} dependency cycles`} — these items and everything that depends on
         them can't be scheduled until it is broken.
       </strong>
       <ul>

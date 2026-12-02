@@ -56,7 +56,7 @@ test("S2: deleting a dependency recomputes its dependents", async ({ page }) => 
   const release = bar(page, "Release");
   await expect(release.getByTestId("completion")).toHaveAttribute("datetime", "2026-11-06T09:00:00.000Z");
 
-  await (await openDetails(page, "Payments")).getByRole("button", { name: "Delete node" }).click();
+  await (await openDetails(page, "Payments")).getByRole("button", { name: "Delete item" }).click();
   await expect(bar(page, "Payments")).toHaveCount(0);
   await expect(release.getByTestId("completion")).toHaveAttribute("datetime", "2026-10-30T09:00:00.000Z");
 });

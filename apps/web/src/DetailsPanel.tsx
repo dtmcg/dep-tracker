@@ -1,7 +1,8 @@
-import { type FormEvent, useMemo, useState } from "react";
+import { type CSSProperties, type FormEvent, useMemo, useState } from "react";
 import { describeConsumption, newId, nodeConsumption, parseReference, type ProjectNode, STORAGE_KINDS, type StorageDescriptor } from "@dep-tracker/domain";
 import { useDateFormatter } from "./dateDisplay.tsx";
 import { useFeatures } from "./features.tsx";
+import { labelColour } from "./labels.ts";
 import { canChange, changeCount, requireType, setLimits } from "./resources.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { formChanges, type NodeForm, toForm } from "./nodeForm.ts";
@@ -86,7 +87,7 @@ export function DetailsPanel({
           )}
           {!times && <p className="warn">{snapshot.schedule.errors[node.id]}</p>}
           {snapshot.schedule.flags[node.id]?.includes("orphan") && (
-            <p className="hint">Not linked to the success criteria: nothing on its path depends on this node.</p>
+            <p className="hint">Not linked to the success criteria: nothing on its path depends on this item.</p>
           )}
           {node.description ? (
             <div className="description" dangerouslySetInnerHTML={{ __html: description }} />
@@ -117,29 +118,18 @@ export function DetailsPanel({
             </p>
           )}
           <div className="actions">
+            <button className="small" onClick={() => setMode("edit")}>
+              Edit
+            </button>
             {!node.ref && (
               <>
-                <button className="small" onClick={() => setMode(mode === "add" ? "view" : "add")} aria-expanded={mode === "add"}>
+                <button className="ghost small" onClick={() => setMode(mode === "add" ? "view" : "add")} aria-expanded={mode === "add"}>
                   Add dependency
                 </button>
-                <button className="small" onClick={() => setMode(mode === "addRef" ? "view" : "addRef")} aria-expanded={mode === "addRef"}>
+                <button className="ghost small" onClick={() => setMode(mode === "addRef" ? "view" : "addRef")} aria-expanded={mode === "addRef"}>
                   Add reference to another project
                 </button>
               </>
-            )}
-            <button className="ghost small" onClick={() => setMode("edit")}>
-              Edit
-            </button>
-            {!isRoot && (
-              <button
-                className="ghost small danger"
-                onClick={() => {
-                  session.apply([{ type: "removeNode", id: node.id }]);
-                  onClose();
-                }}
-              >
-                Delete node
-              </button>
             )}
           </div>
           {mode === "add" && (
@@ -203,6 +193,19 @@ export function DetailsPanel({
               </ul>
             )}
           </section>
+          {!isRoot && (
+            <div className="danger-zone">
+              <button
+                className="ghost small danger"
+                onClick={() => {
+                  session.apply([{ type: "removeNode", id: node.id }]);
+                  onClose();
+                }}
+              >
+                Delete item
+              </button>
+            </div>
+          )}
         </>
       )}
     </aside>
@@ -266,14 +269,16 @@ function NodeResources({ node, session }: { node: ProjectNode; session: Session 
                   −
                 </button>
               </span>
+              <span className="requirement-meta">
               <span className="requirement-limits" data-testid="requirement-limits">
                 {r.min === undefined && r.max === undefined ? "no limits" : [r.min !== undefined ? `min ${r.min}` : "", r.max !== undefined ? `max ${r.max}` : ""].filter(Boolean).join(", ")}
               </span>
-              <button className="link-button small" aria-expanded={limitsFor === r.typeName} onClick={() => setLimitsFor(limitsFor === r.typeName ? null : r.typeName)}>
+              <button className="link-button quiet small" aria-expanded={limitsFor === r.typeName} onClick={() => setLimitsFor(limitsFor === r.typeName ? null : r.typeName)}>
                 Limits
               </button>
               <span className="requirement-use" data-testid="requirement-consumption">
                 uses {describeConsumption(consumption.find((c) => c.typeName === r.typeName)!)}
+              </span>
               </span>
               {limitsFor === r.typeName && (
                 <LimitsForm
@@ -295,7 +300,7 @@ function NodeResources({ node, session }: { node: ProjectNode; session: Session 
         </ul>
       )}
       {!adding && (
-        <button className="small" onClick={() => setAdding(true)}>
+        <button className="ghost small" onClick={() => setAdding(true)}>
           Add resource requirement
         </button>
       )}
@@ -396,12 +401,12 @@ function NodeLabels({ node, session }: { node: ProjectNode; session: Session }) 
   const listId = `label-options-${node.id}`;
   const inputId = `label-input-${node.id}`;
   return (
-    <section className="relations node-labels" aria-label="Node labels">
+    <section className="relations node-labels" aria-label="Labels">
       <h3>Labels</h3>
       {node.labels.length > 0 && (
         <ul className="chips">
           {node.labels.map((label) => (
-            <li key={label}>
+            <li key={label} style={{ "--label-colour": labelColour(session.snapshot.project, label) } as CSSProperties}>
               {label}
               <button
                 className="chip-remove"
@@ -453,7 +458,7 @@ function ConnectExisting({ node, session, exclude }: { node: ProjectNode; sessio
       <label htmlFor={id}>Add existing dependency</label>
       <div className="row">
         <select id={id} value={choice} onChange={(e) => setChoice(e.target.value)}>
-          <option value="">Choose a node…</option>
+          <option value="">Choose an item…</option>
           {options.map((n) => (
             <option key={n.id} value={n.id}>
               {n.title}
