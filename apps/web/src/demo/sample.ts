@@ -30,12 +30,12 @@ export function sampleProject(): Project {
       node("qa", "QA sign-off", "3d", {
         labels: ["team:qa"],
         description: "Full regression pass on iOS and Android.",
-        resources: [{ typeName: "Tester", count: 2, min: 1, max: 3 }],
+        resources: [{ typeName: "Tester", count: 2, min: 1, max: 3 }, { typeName: "Test devices", count: 3, min: 2, max: 4 }],
       }),
       node("build", "Build release candidate", "4d", {
         labels: ["team:web", "risk"],
         description: "Freeze the branch, then build and sign both apps.",
-        resources: [{ typeName: "Developer", count: 2, min: 1, max: 3 }],
+        resources: [{ typeName: "Developer", count: 2, min: 1, max: 3 }, { typeName: "CI build agents", count: 1 }],
       }),
       node("api", "New sign-up API", "5d", { labels: ["team:web", "risk"], resources: [{ typeName: "Developer", count: 2 }] }),
       node("ui", "Sign-up screens", "6d", { labels: ["team:web"], resources: [{ typeName: "Designer", count: 1 }, { typeName: "Developer", count: 1 }] }),
@@ -64,6 +64,17 @@ export function sampleProject(): Project {
         ],
       },
       { name: "Designer", colour: "#be185d", resources: [{ id: "r-des-1", name: "Dee", available: "15d" }] },
+      {
+        name: "Test devices",
+        colour: "#b45309",
+        resources: [
+          { id: "r-dev-iphone", name: "iPhone 15 (loan)", available: "15d" },
+          { id: "r-dev-pixel", name: "Pixel 8", available: "" },
+          { id: "r-dev-ipad", name: "iPad Air", available: "" },
+          { id: "r-dev-galaxy", name: "Galaxy S24 (rental)", available: "10d" },
+        ],
+      },
+      { name: "CI build agents", colour: "#475569", resources: [{ id: "r-ci-1", name: "Mac build agent", available: "" }, { id: "r-ci-2", name: "Linux build agent", available: "" }] },
       { name: "Tester", colour: "#15803d", resources: [{ id: "r-test-1", name: "", available: "" }, { id: "r-test-2", name: "Eve", available: "8d" }] },
     ],
   };

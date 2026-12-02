@@ -153,3 +153,25 @@ describe("the in-memory API", () => {
     await assert.rejects(open(b, "nowhere"), (e: ApiError) => e.status === 404);
   });
 });
+
+describe("equipment as resources", () => {
+  it("the richer examples pool equipment and hardware alongside people, and items use it", () => {
+    const expected: Record<string, string[]> = {
+      mobile: ["Test devices", "CI build agents"],
+      house: ["Crane hire", "Scaffolding", "Concrete pump"],
+      "tablet-line": ["Cleanroom suite", "Forklift (hired)", "Calibration kit"],
+    };
+    for (const [id, types] of Object.entries(expected)) {
+      const { project } = backend().loadExample(id);
+      for (const t of types) {
+        assert.ok(project.resourceTypes!.some((r) => r.name === t), `${id} has ${t}`);
+        assert.ok(project.nodes.some((n) => n.resources?.some((r) => r.typeName === t)), `${id} uses ${t}`);
+      }
+    }
+  });
+
+  it("the house shows a hardware delivery as an item with a not-before date", () => {
+    const { project } = backend().loadExample("house");
+    assert.equal(project.nodes.find((n) => n.id === "windows")!.notBefore, "2027-02-08T08:00:00.000Z");
+  });
+});

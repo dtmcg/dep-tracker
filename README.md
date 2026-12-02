@@ -158,7 +158,7 @@ The app (and the online demo) works on phone-sized screens. Below 640px wide the
 
 `npm run build:demo` (or `node scripts/build-demo.mjs`) builds a static copy of the app into `site/`: the same UI, commands, validation, reference resolution and scheduling, but the projects live in memory in the browser, with no backend. Edits are lost on reload.
 
-- **Example picker:** a drop-down at the top swaps in one of five examples: Mobile relaunch, Annual conference and Data migration (simple), Build a house, and a pharma engineering project that uses every feature (a tablet manufacturing line: IQ/OQ/PQ validation, long-lead equipment, resource pools with min/max limits, not-before dates, unestimated items and a reference to another project, which opens in the demo too). Examples live in `apps/web/src/demo/examples.ts`.
+- **Example picker:** a drop-down at the top swaps in one of five examples: Mobile relaunch, Annual conference and Data migration (simple), Build a house (with hired crane, scaffolding and a concrete pump as resources, and a window delivery date), and a pharma engineering project that uses every feature (a tablet manufacturing line: IQ/OQ/PQ validation, cleanroom suite, forklift hire and calibration kits as resources alongside the engineers, long-lead equipment, resource pools with min/max limits, not-before dates, unestimated items and a reference to another project, which opens in the demo too). Examples live in `apps/web/src/demo/examples.ts`.
 - **Start new:** opens a form for a project name and success criteria, then a project with exactly one node. Build it up from there.
 - **Reset example:** puts the picked example (or the blank project) back as it was.
 - Export, import and the folder-based start screen are disabled.
