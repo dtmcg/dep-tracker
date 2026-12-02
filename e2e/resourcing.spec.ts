@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test } from "playwright/test";
-import { details, newProject, openFromList } from "./helpers.ts";
+import { addDependency, bar, details, newProject, openFromList } from "./helpers.ts";
 
 // Resourcing runs behind a feature flag: this spec talks to a second backend started with --resourcing.
 test.use({ baseURL: `http://127.0.0.1:${process.env.E2E_RESOURCING_PORT ?? 4320}` });
@@ -15,8 +15,8 @@ test("resource pool: define a type, add instances, copy and remove them, and kee
   await pool.getByRole("button", { name: "Add resource type" }).click();
   await page.getByLabel("Resource type name").fill("Developer");
   await page.getByRole("button", { name: "Save" }).click();
-  const toggle = pool.getByRole("button", { name: "Developer (0)" });
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(pool.getByRole("button", { name: "Developer (0)" })).toBeVisible();
+  await expect(pool.getByRole("button", { name: "Show Developer resources" })).toHaveAttribute("aria-expanded", "true");
 
   // Add an instance with a name and available time via the +
   const panel = pool.getByRole("group", { name: "Developer resources" });
@@ -69,7 +69,7 @@ test("resource pool: define a type, add instances, copy and remove them, and kee
 
   // And it's all still there when the project is opened again
   await openFromList(page, folder);
-  await page.getByRole("region", { name: "Resource pool" }).getByRole("button", { name: "Developer (3)" }).click();
+  await page.getByRole("region", { name: "Resource pool" }).getByRole("button", { name: "Show Developer resources" }).click();
   await expect(page.getByRole("group", { name: "Developer resources" }).getByTestId("resource-instance")).toHaveCount(3);
 });
 
@@ -251,4 +251,52 @@ test("resource limits: a minimum and maximum per requirement bound the + and −
   const reopened = (await details(page, "Release")).getByRole("region", { name: "Resources needed" });
   await expect(reopened.getByTestId("requirement-limits")).toHaveText("min 1, max 3");
   await expect(reopened.getByTestId("requirement-count")).toHaveText("× 1");
+});
+
+test("resource colours: pick a colour for a type, and clicking it highlights the items that need it, in every view", async ({ page }) => {
+  const folder = await newProject(page, { start: "2026-11-02T09:00", root: "Release", work: "2d" });
+  await addDependency(page, "Release", "Build", "3d");
+  await addDependency(page, "Release", "Docs", "1d");
+  await page.getByRole("button", { name: "Close details" }).click();
+  const pool = page.getByRole("region", { name: "Resource pool" });
+  await pool.getByRole("button", { name: "Add resource type" }).click();
+  await page.getByLabel("Resource type name").fill("Developer");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  // Build and Release need a developer; Docs doesn't
+  for (const title of ["Build", "Release"]) {
+    const needs = (await details(page, title)).getByRole("region", { name: "Resources needed" });
+    await needs.getByRole("button", { name: "Add resource requirement" }).click();
+    await needs.getByLabel("Resource type").selectOption("Developer");
+    await needs.getByRole("button", { name: "Add", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Close details" }).click();
+
+  // Pick a colour from the presets
+  await pool.getByRole("button", { name: "Colour for Developer" }).click();
+  await pool.getByRole("button", { name: "Use Teal for Developer" }).click();
+
+  // Clicking the type highlights the items that need it, in its colour
+  const type = pool.getByRole("button", { name: "Developer (0)" });
+  await type.click();
+  await expect(type).toHaveAttribute("aria-pressed", "true");
+  await expect(bar(page, "Build")).toHaveAttribute("data-resources-active", "Developer");
+  await expect(bar(page, "Release")).toHaveAttribute("data-resources-active", "Developer");
+  await expect(bar(page, "Docs")).not.toHaveAttribute("data-resources-active", /.+/);
+  const ring = await bar(page, "Build").getByTestId("bar").evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(ring).toContain("rgb(11, 127, 115)");
+
+  // The same in plan view and list view
+  await page.getByRole("button", { name: "Plan view" }).click();
+  await expect(bar(page, "Build")).toHaveAttribute("data-resources-active", "Developer");
+  await page.getByRole("button", { name: "List view" }).click();
+  const list = page.getByRole("table", { name: "Work items" });
+  await expect(list.locator("tr", { hasText: "Build" })).toHaveAttribute("data-resources-active", "Developer");
+  await expect(list.locator("tr", { hasText: "Docs" })).not.toHaveAttribute("data-resources-active", /.+/);
+
+  // Clicking again switches it off; the colour is kept with the project
+  await type.click();
+  await expect(list.locator("tr", { hasText: "Build" })).not.toHaveAttribute("data-resources-active", /.+/);
+  const csv = await readFile(path.join(folder, "resource_types.csv"), "utf8");
+  expect(csv).toBe("type,colour\nDeveloper,#0b7f73\n");
 });

@@ -68,7 +68,7 @@ describe("resource pool commands", () => {
   });
 
   it("lists which commands belong to the feature", () => {
-    assert.deepEqual([...RESOURCE_COMMANDS].sort(), ["addResource", "addResourceType", "removeResource", "removeResourceType"]);
+    assert.deepEqual([...RESOURCE_COMMANDS].sort(), ["addResource", "addResourceType", "removeResource", "removeResourceType", "setResourceColour"]);
   });
 });
 
@@ -171,5 +171,39 @@ describe("minimum and maximum resources", () => {
     const change: Command[] = [{ type: "updateNode", id: "n01", changes: { resources: [dev({ min: 2, max: 4 })] } }];
     const undo = invertCommands(withLimits, change);
     assert.deepEqual(applyCommands(applyCommands(withLimits, change), undo), withLimits);
+  });
+});
+
+describe("resource type colours", () => {
+  it("sets, changes and clears a type's colour, stored lower case", () => {
+    const set = applyCommands(withDevs, [{ type: "setResourceColour", typeName: "developer", colour: "#2F5BD3" }]);
+    assert.equal(set.resourceTypes!.find((t) => t.name === "Developer")!.colour, "#2f5bd3");
+    const cleared = applyCommands(set, [{ type: "setResourceColour", typeName: "Developer", colour: null }]);
+    assert.equal("colour" in cleared.resourceTypes!.find((t) => t.name === "Developer")!, false);
+  });
+
+  it("refuses something that isn't a #rrggbb colour, or a type that isn't in the pool", () => {
+    assert.throws(() => applyCommands(withDevs, [{ type: "setResourceColour", typeName: "Developer", colour: "blue" }]), CommandError);
+    assert.throws(() => applyCommands(withDevs, [{ type: "setResourceColour", typeName: "Nobody", colour: "#000000" }]), CommandError);
+  });
+
+  it("undoes back to the previous colour, or none", () => {
+    const first: Command = { type: "setResourceColour", typeName: "Developer", colour: "#111111" };
+    const coloured = applyCommands(withDevs, [first]);
+    assert.deepEqual(invertCommands(withDevs, [first]), [{ type: "setResourceColour", typeName: "Developer", colour: null }]);
+    const second: Command = { type: "setResourceColour", typeName: "Developer", colour: "#222222" };
+    assert.deepEqual(invertCommands(coloured, [second]), [{ type: "setResourceColour", typeName: "Developer", colour: "#111111" }]);
+  });
+
+  it("comes back when a removed type is restored", () => {
+    const coloured = applyCommands(withDevs, [{ type: "setResourceColour", typeName: "Developer", colour: "#111111" }]);
+    const remove: Command = { type: "removeResourceType", name: "Developer" };
+    const removed = applyCommands(coloured, [remove]);
+    const restored = applyCommands(removed, invertCommands(coloured, [remove]));
+    assert.equal(restored.resourceTypes!.find((t) => t.name === "Developer")!.colour, "#111111");
+  });
+
+  it("is part of the resourcing feature", () => {
+    assert.ok(RESOURCE_COMMANDS.includes("setResourceColour"));
   });
 });

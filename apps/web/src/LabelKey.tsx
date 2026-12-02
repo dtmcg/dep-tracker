@@ -45,7 +45,7 @@ export function LabelKey({ project, active, onToggle, onColour }: LabelKeyProps)
   );
 }
 
-function ColourPopover({
+export function ColourPopover({
   label,
   colour,
   onPick,

@@ -101,9 +101,9 @@ const house = (): Project => ({
   ],
   labelColours: { milestone: "#7c3aed", structure: "#b45309", interior: "#db2777", services: "#2563eb", weather: "#0891b2", paperwork: "#dc2626", inspection: "#16a34a" },
   resourceTypes: [
-    pool("Carpenter", [["Sean", "80d"], ["Declan", "60d"], ["Roisin", ""], ["Cathal", "30d"]]),
-    pool("Electrician", [["Niamh", "40d"], ["Tom", ""]]),
-    pool("Site manager", [["Orla", ""]]),
+    pool("Carpenter", [["Sean", "80d"], ["Declan", "60d"], ["Roisin", ""], ["Cathal", "30d"]], "#a16207"),
+    pool("Electrician", [["Niamh", "40d"], ["Tom", ""]], "#0e7490"),
+    pool("Site manager", [["Orla", ""]], "#be123c"),
   ],
 });
 
@@ -192,11 +192,11 @@ const tabletLine = (): { main: Project; others: Record<string, Project> } => ({
     ],
     labelColours: { milestone: "#0f766e", gmp, validation: "#2563eb", "long lead": longLead, regulatory, commissioning: "#0891b2", installation: "#b45309", procurement: "#db2777", design: "#4f46e5" },
     resourceTypes: [
-      pool("Process Engineer", [["Aoife", "90d"], ["Brian", "90d"], ["Ciara", "60d"]]),
-      pool("Validation Engineer", [["Dara", "70d"], ["Eoin", "45d"], ["Fiona", ""]]),
-      pool("Electrician", [["Gearoid", ""], ["Hannah", "40d"], ["Ian", "40d"]]),
-      pool("Commissioning Technician", [["Jack", "50d"], ["Kate", "50d"]]),
-      pool("Mechanical Fitter", [["Liam", ""], ["Maeve", ""], ["Niall", "30d"], ["Orla", "30d"]]),
+      pool("Process Engineer", [["Aoife", "90d"], ["Brian", "90d"], ["Ciara", "60d"]], "#0369a1"),
+      pool("Validation Engineer", [["Dara", "70d"], ["Eoin", "45d"], ["Fiona", ""]], "#15803d"),
+      pool("Electrician", [["Gearoid", ""], ["Hannah", "40d"], ["Ian", "40d"]], "#c2410c"),
+      pool("Commissioning Technician", [["Jack", "50d"], ["Kate", "50d"]], "#9333ea"),
+      pool("Mechanical Fitter", [["Liam", ""], ["Maeve", ""], ["Niall", "30d"], ["Orla", "30d"]], "#be185d"),
     ],
   },
 });

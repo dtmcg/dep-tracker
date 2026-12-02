@@ -19,8 +19,9 @@ export const reference = (id: string, title: string, path: string, extra: Partia
 export const needs = (dependentId: string, ...dependencyIds: string[]) =>
   dependencyIds.map((dependencyId) => ({ dependentId, dependencyId }));
 
-export const pool = (name: string, people: [name: string, available: string][]): ResourceType => ({
+export const pool = (name: string, people: [name: string, available: string][], colour?: string): ResourceType => ({
   name,
+  ...(colour ? { colour } : {}),
   resources: people.map(([who, available], i) => ({ id: `${name.toLowerCase().replace(/\W+/g, "-")}-${i + 1}`, name: who, available })),
 });
 

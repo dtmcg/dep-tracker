@@ -51,6 +51,8 @@ export interface Resource {
 export interface ResourceType {
   name: string;
   resources: Resource[];
+  /** #rrggbb used to highlight the items that need this type; a colour is picked from the name when unset. */
+  colour?: string;
 }
 
 export interface Project {

@@ -480,3 +480,12 @@ button.icon:disabled { opacity: 0.4; cursor: not-allowed; }
   .item-list td.item-links, .item-list td[data-label="Resources"] { grid-column: span 3; }
   .item-list td.item-links::before, .item-list td[data-label="Resources"]::before { display: inline; margin-right: 6px; }
 }
+
+/* Resource types in the pool: highlight toggle, colour and a ▸ to show the people */
+.resource-head ul { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
+.resource-head li { position: relative; display: flex; align-items: center; gap: 2px; }
+.resource-expand { padding: 2px 6px; border: 1px solid transparent; background: none; color: var(--ink-quiet); border-radius: 6px; cursor: pointer; }
+.resource-expand::after { content: "▸"; font-size: 12px; display: inline-block; transition: transform 0.15s; }
+.resource-expand[aria-expanded="true"]::after { transform: rotate(90deg); }
+.resource-expand:hover { border-color: var(--line); }
+@media (max-width: 640px) { .resource-head ul { flex-wrap: nowrap; } }

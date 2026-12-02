@@ -135,11 +135,12 @@ npm start -- --resourcing
 With it on, each project shows a **Resources** strip under the label key: a resource pool, like labels but with instances.
 
 - **Add resource type** defines a type such as "Developer" (names are unique, ignoring case).
-- Click a type to expand it. Its instances are listed with their name and available time, and a **+** adds a new one: a name and an available time (a duration like `40h` or `3d`). Neither is required; an instance can be saved empty. A resource with no available time is treated as continuously available, and is listed as "always available".
+- Every type has a colour, picked from presets or a custom picker with its **▾** (like a label's). Click the type itself to highlight every work item that needs it, ringed in that colour, in all three views; click again to switch it off. Several types (and labels) can be on at once.
+- Click the **▸** beside a type to expand it. Its instances are listed with their name and available time, and a **+** adds a new one: a name and an available time (a duration like `40h` or `3d`). Neither is required; an instance can be saved empty. A resource with no available time is treated as continuously available, and is listed as "always available".
 - Beside every instance, **+** adds another with the same details (right after it) and **−** removes it. Edits can be undone like any other.
 - **Remove type** deletes a type and its instances.
 
-The pool is saved in the project's CSV folder as `resource_types.csv` (`type`) and `resources.csv` (`type,id,name,available`), which are only created once a pool exists and are easy to edit by hand. Without the flag, the strip is hidden and the server refuses resource commands.
+The pool is saved in the project's CSV folder as `resource_types.csv` (`type`, plus a `colour` column once a type has a colour set) and `resources.csv` (`type,id,name,available`), which are only created once a pool exists and are easy to edit by hand. Without the flag, the strip is hidden and the server refuses resource commands.
 
 ### Resource requirements on work items
 

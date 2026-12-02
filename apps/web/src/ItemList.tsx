@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useDateFormatter } from "./dateDisplay.tsx";
 import { labelColour } from "./labels.ts";
 import { listRows } from "./listView.ts";
+import { activeResources as resourcesOn, resourceColour } from "./resources.ts";
 
 interface ItemListProps {
   project: Project;
@@ -12,6 +13,8 @@ interface ItemListProps {
   highlight: (id: string) => string | undefined;
   /** Labels switched on in the label key: rows carrying one are marked in its colour. */
   activeLabels: Set<string>;
+  /** Resource types switched on in the pool: rows needing one are marked in its colour. */
+  activeResources: Set<string>;
   onSelect: (id: string | null) => void;
 }
 
@@ -24,7 +27,7 @@ const NOTES: Record<string, string> = {
 };
 
 /** The list view: every item as a row, in the order work can happen. */
-export function ItemList({ project, schedule, selectedId, highlight, activeLabels, onSelect }: ItemListProps) {
+export function ItemList({ project, schedule, selectedId, highlight, activeLabels, activeResources, onSelect }: ItemListProps) {
   const formatDate = useDateFormatter();
   const rows = useMemo(() => listRows(project, schedule), [project, schedule]);
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -44,7 +47,12 @@ export function ItemList({ project, schedule, selectedId, highlight, activeLabel
         </thead>
         <tbody>
           {rows.map((r) => {
-            const marked = r.labels.find((l) => activeLabels.has(l));
+            const node = project.nodes.find((n) => n.id === r.id)!;
+            const marks = [
+              ...r.labels.filter((l) => activeLabels.has(l)).map((l) => labelColour(project, l)),
+              ...resourcesOn(node, activeResources).map((t) => resourceColour(project, t)),
+            ];
+            const needs = resourcesOn(node, activeResources);
             const notes = r.flags.map((f) => NOTES[f]).filter(Boolean);
             return (
               <tr
@@ -52,7 +60,8 @@ export function ItemList({ project, schedule, selectedId, highlight, activeLabel
                 data-node-id={r.id}
                 data-highlight={highlight(r.id)}
                 aria-selected={r.id === selectedId}
-                style={marked ? { boxShadow: `inset 4px 0 0 ${labelColour(project, marked)}` } : undefined}
+                data-resources-active={needs.length ? needs.join(" ") : undefined}
+                style={marks.length ? { boxShadow: marks.map((c, i) => `inset ${4 + i * 4}px 0 0 ${c}`).join(", ") } : undefined}
               >
                 <th scope="row" className="item-title-cell">
                   <button className="item-title" data-testid="item-title" onClick={() => onSelect(r.id === selectedId ? null : r.id)}>

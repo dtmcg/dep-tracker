@@ -16,10 +16,11 @@ export type Command =
   | { type: "removeResourceType"; name: string }
   /** `index` is where in the type's list it goes; the end if left out. */
   | { type: "addResource"; typeName: string; resource: Resource; index?: number }
-  | { type: "removeResource"; typeName: string; id: string };
+  | { type: "removeResource"; typeName: string; id: string }
+  | { type: "setResourceColour"; typeName: string; colour: string | null };
 
 /** Commands that change the resource pool, which only work when the Resourcing feature is on. */
-export const RESOURCE_COMMANDS: readonly Command["type"][] = ["addResourceType", "removeResourceType", "addResource", "removeResource"];
+export const RESOURCE_COMMANDS: readonly Command["type"][] = ["addResourceType", "removeResourceType", "addResource", "removeResource", "setResourceColour"];
 
 /** Whether a command is part of the Resourcing feature: a pool command, or a node edit that sets resource requirements. */
 export function usesResourcing(command: Command): boolean {
@@ -198,6 +199,15 @@ function apply(project: Project, command: Command): Project {
       else throw new CommandError(`"${command.colour}" is not a colour; use #rrggbb`);
       return { ...project, labelColours: colours };
     }
+    case "setResourceColour": {
+      const type = findType(project, command.typeName);
+      const { colour: _old, ...rest } = type;
+      let next: ResourceType;
+      if (command.colour === null) next = rest;
+      else if (/^#[0-9a-f]{6}$/i.test(command.colour)) next = { ...rest, colour: command.colour.toLowerCase() };
+      else throw new CommandError(`"${command.colour}" is not a colour; use #rrggbb`);
+      return withTypes(project, (project.resourceTypes ?? []).map((t) => (t === type ? next : t)));
+    }
     case "addResourceType": {
       const name = command.name.trim();
       if (!name) throw new CommandError("A resource type needs a name");
@@ -267,10 +277,13 @@ function inverseOf(before: Project, command: Command): Command[] {
       return [{ type: "setLabelColour", label: command.label, colour: before.labelColours?.[command.label.trim()] ?? null }];
     case "addResourceType":
       return [{ type: "removeResourceType", name: command.name }];
+    case "setResourceColour":
+      return [{ type: "setResourceColour", typeName: findType(before, command.typeName).name, colour: findType(before, command.typeName).colour ?? null }];
     case "removeResourceType": {
       const type = findType(before, command.name);
       return [
         { type: "addResourceType", name: type.name },
+        ...(type.colour ? [{ type: "setResourceColour", typeName: type.name, colour: type.colour } as Command] : []),
         ...type.resources.map((resource): Command => ({ type: "addResource", typeName: type.name, resource })),
         // and the work items that needed it
         ...before.nodes

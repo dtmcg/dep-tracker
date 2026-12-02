@@ -146,6 +146,18 @@ describe("csvAdapter resource pool", () => {
     assert.deepEqual((await csvAdapter.load({ kind: "csv", path: dir })).project.resourceTypes, withPool(project).resourceTypes);
   });
 
+  it("keeps resource type colours in a colour column of resource_types.csv, only once one is set", async () => {
+    const dir = await copyOfSample();
+    const { project, version } = await csvAdapter.load({ kind: "csv", path: dir });
+    const pool = withPool(project);
+    pool.resourceTypes[0] = { ...pool.resourceTypes[0]!, colour: "#2f5bd3" } as (typeof pool.resourceTypes)[number];
+    await csvAdapter.save({ kind: "csv", path: dir }, pool, version);
+    assert.equal(await readFile(path.join(dir, "resource_types.csv"), "utf8"), "type,colour\nDeveloper,#2f5bd3\nTest rig,\n");
+    const loaded = (await csvAdapter.load({ kind: "csv", path: dir })).project.resourceTypes!;
+    assert.equal(loaded[0]!.colour, "#2f5bd3");
+    assert.equal("colour" in loaded[1]!, false);
+  });
+
   it("changes the version when only the pool changes", async () => {
     const dir = await copyOfSample();
     const d = { kind: "csv", path: dir } as const;

@@ -3,6 +3,7 @@ import {
   type Command,
   type ExternalTime,
   newId,
+  RESOURCE_COMMANDS as DOMAIN_RESOURCE_COMMANDS,
   type Project,
   schedule,
   storageKey,
@@ -12,7 +13,7 @@ import { type Api, ApiError, type NewProject, type OpenedProject } from "../api.
 import type { Example } from "./examples.ts";
 
 const unavailable = (what: string) => new ApiError(`${what} isn't available in the online demo; run dep-tracker locally for that.`, 400);
-const RESOURCE_COMMANDS = ["addResourceType", "removeResourceType", "addResource", "removeResource"];
+const RESOURCE_COMMANDS: readonly string[] = DOMAIN_RESOURCE_COMMANDS;
 
 interface Entry {
   project: Project;

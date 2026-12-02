@@ -1,16 +1,24 @@
-import { type FormEvent, useState } from "react";
+import { type CSSProperties, type FormEvent, useState } from "react";
 import { describeAvailability, formatDuration, projectConsumption, type Command, type Project, type ResourceType, type TypeConsumption } from "@dep-tracker/domain";
-import { addInstance, cloneInstance, removeInstance, resourceLabel } from "./resources.ts";
+import { ColourPopover } from "./LabelKey.tsx";
+import { addInstance, cloneInstance, removeInstance, resourceColour, resourceLabel } from "./resources.ts";
 
 interface ResourcePoolProps {
   project: Project;
+  /** Types switched on: the items that need them are highlighted in the type's colour. */
+  active: Set<string>;
+  onToggle: (typeName: string) => void;
   onApply: (commands: Command[]) => void;
 }
 
-/** The project's resource pool (Resourcing feature): types you click to expand, each with its instances. */
-export function ResourcePool({ project, onApply }: ResourcePoolProps) {
+/**
+ * The project's resource pool (Resourcing feature). Like the label key: click a type to highlight the items that
+ * need it, in its colour, and pick that colour from its ▾. The ▸ beside it opens the type's instances.
+ */
+export function ResourcePool({ project, active, onToggle, onApply }: ResourcePoolProps) {
   const types = project.resourceTypes ?? [];
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState<string | null>(null);
   const [definingType, setDefiningType] = useState(false);
   const consumption = projectConsumption(project);
   const toggle = (name: string) =>
@@ -27,10 +35,31 @@ export function ResourcePool({ project, onApply }: ResourcePoolProps) {
         <span className="label-key-title">Resources</span>
         <ul>
           {types.map((type) => (
-            <li key={type.name}>
-              <button className="resource-toggle" aria-expanded={open.has(type.name)} onClick={() => toggle(type.name)}>
+            <li key={type.name} style={{ "--label-colour": resourceColour(project, type.name) } as CSSProperties}>
+              <button className="label-toggle" aria-pressed={active.has(type.name)} onClick={() => onToggle(type.name)}>
                 {type.name} ({type.resources.length})
               </button>
+              <button
+                className="label-swatch"
+                aria-label={`Colour for ${type.name}`}
+                aria-expanded={editing === type.name}
+                onClick={() => setEditing(editing === type.name ? null : type.name)}
+              />
+              <button
+                className="resource-expand"
+                aria-label={`Show ${type.name} resources`}
+                aria-expanded={open.has(type.name)}
+                title={`${type.name} resources`}
+                onClick={() => toggle(type.name)}
+              />
+              {editing === type.name && (
+                <ColourPopover
+                  label={type.name}
+                  colour={resourceColour(project, type.name)}
+                  onPick={(colour) => onApply([{ type: "setResourceColour", typeName: type.name, colour }])}
+                  onClose={() => setEditing(null)}
+                />
+              )}
             </li>
           ))}
         </ul>

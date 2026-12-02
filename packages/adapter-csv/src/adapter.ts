@@ -223,9 +223,12 @@ function parseResources(texts: FileTexts): ResourceType[] | undefined {
   const types: ResourceType[] = [];
   const typeNamed = (name: string) => types.find((t) => t.name.toLowerCase() === name.toLowerCase());
   if (texts.resourceTypes) {
-    for (const { values } of readRecords(texts.resourceTypes, FILES.resourceTypes, ["type"]).records) {
+    for (const { line, values } of readRecords(texts.resourceTypes, FILES.resourceTypes, ["type"], ["colour"]).records) {
       const name = (values.type ?? "").trim();
-      if (name && !typeNamed(name)) types.push({ name, resources: [] });
+      if (!name || typeNamed(name)) continue;
+      const colour = (values.colour ?? "").trim();
+      if (colour && !/^#[0-9a-f]{6}$/i.test(colour)) throw new CsvAdapterError(`${FILES.resourceTypes} line ${line}: "${colour}" is not a colour; use #rrggbb`);
+      types.push(colour ? { name, resources: [], colour: colour.toLowerCase() } : { name, resources: [] });
     }
   }
   if (texts.resources) {
@@ -295,7 +298,11 @@ function serialise(project: Project, previous: FileTexts | null): FileTexts {
   const hadResources = Boolean(previous?.resourceTypes || previous?.resources);
   const writeResources = types.length > 0 || hadResources;
   return {
-    resourceTypes: writeResources ? stringifyCsv([["type"], ...types.map((t) => [t.name])]) : "",
+    resourceTypes: writeResources
+      ? types.some((t) => t.colour)
+        ? stringifyCsv([["type", "colour"], ...types.map((t) => [t.name, t.colour ?? ""])])
+        : stringifyCsv([["type"], ...types.map((t) => [t.name])])
+      : "",
     resources: writeResources
       ? stringifyCsv([["type", "id", "name", "available"], ...types.flatMap((t) => t.resources.map((r) => [t.name, r.id, r.name, r.available]))])
       : "",

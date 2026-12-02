@@ -117,3 +117,23 @@ describe("limits for the UI", () => {
     assert.throws(() => setLimits(node, "Developer", { min: "", max: "x" }), /whole number/);
   });
 });
+
+describe("resource colours and highlighting", () => {
+  it("uses a type's saved colour, else a stable one picked from its name", async () => {
+    const { resourceColour } = await import("./resources.ts");
+    const { PALETTE } = await import("./labels.ts");
+    const p = { ...project, resourceTypes: [{ ...dev, colour: "#123456" }, { name: "Tester", resources: [] }] };
+    assert.equal(resourceColour(p, "developer"), "#123456");
+    const picked = resourceColour(p, "Tester");
+    assert.ok(PALETTE.some((c) => c.hex === picked));
+    assert.equal(resourceColour(p, "Tester"), picked);
+  });
+
+  it("finds which of an item's required types are switched on, by name", async () => {
+    const { activeResources } = await import("./resources.ts");
+    const node = { id: "n", title: "N", workTime: "1d", labels: [], description: "", links: [], resources: [{ typeName: "Tester", count: 1 }, { typeName: "Developer", count: 2 }] };
+    assert.deepEqual(activeResources(node, new Set(["Developer", "Tester"])), ["Developer", "Tester"]);
+    assert.deepEqual(activeResources(node, new Set(["Designer"])), []);
+    assert.deepEqual(activeResources({ ...node, resources: undefined }, new Set(["Developer"])), []);
+  });
+});

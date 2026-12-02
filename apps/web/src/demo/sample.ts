@@ -56,14 +56,15 @@ export function sampleProject(): Project {
     resourceTypes: [
       {
         name: "Developer",
+        colour: "#0369a1",
         resources: [
           { id: "r-dev-1", name: "Ann", available: "20d" },
           { id: "r-dev-2", name: "Bob", available: "" },
           { id: "r-dev-3", name: "Cy", available: "10d" },
         ],
       },
-      { name: "Designer", resources: [{ id: "r-des-1", name: "Dee", available: "15d" }] },
-      { name: "Tester", resources: [{ id: "r-test-1", name: "", available: "" }, { id: "r-test-2", name: "Eve", available: "8d" }] },
+      { name: "Designer", colour: "#be185d", resources: [{ id: "r-des-1", name: "Dee", available: "15d" }] },
+      { name: "Tester", colour: "#15803d", resources: [{ id: "r-test-1", name: "", available: "" }, { id: "r-test-2", name: "Eve", available: "8d" }] },
     ],
   };
 }

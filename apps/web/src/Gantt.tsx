@@ -5,6 +5,7 @@ import { useDateFormatter } from "./dateDisplay.tsx";
 import { activeLabels as labelsOn, labelColour } from "./labels.ts";
 import { DAY_MS, fitPxPerDay, layoutGantt, NODE_WIDTH, timeTicks, ZOOM_LEVELS } from "./layout.ts";
 import { ItemList } from "./ItemList.tsx";
+import { activeResources as resourcesOn, resourceColour } from "./resources.ts";
 import { loadView, saveView, VIEWS, type ViewMode } from "./viewMode.ts";
 
 /** Room to the right of the last bar for its title and date. */
@@ -19,6 +20,8 @@ interface GanttProps {
   selectedId: string | null;
   /** Labels switched on in the label key. */
   activeLabels: Set<string>;
+  /** Resource types switched on in the resource pool. */
+  activeResources?: Set<string>;
   /** Whether dates show their hours and minutes (off by default). */
   showTimes: boolean;
   onShowTimes: (on: boolean) => void;
@@ -34,7 +37,7 @@ function nearestZoom(pxPerDay: number): ZoomName {
   ).name;
 }
 
-export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, onShowTimes, onSelect, onConnect }: GanttProps) {
+export function Gantt({ project, schedule, selectedId, activeLabels, activeResources = new Set(), showTimes, onShowTimes, onSelect, onConnect }: GanttProps) {
   const formatDate = useDateFormatter();
   const scroller = useRef<HTMLDivElement>(null);
   const [pxPerDay, setPxPerDay] = useState<number>(ZOOM_LEVELS[1].pxPerDay);
@@ -265,6 +268,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
           selectedId={selectedId}
           highlight={barHighlight}
           activeLabels={activeLabels}
+          activeResources={activeResources}
           onSelect={onSelect}
         />
       ) : (
@@ -329,7 +333,9 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
             const times = schedule.nodes[b.id];
             const isRoot = b.id === project.rootId;
             const on = labelsOn(node, activeLabels);
-            const rings = on.map((label, i) => `0 0 0 ${2 + i * 3}px ${labelColour(project, label)}`).join(", ");
+            const needs = resourcesOn(node, activeResources);
+            const ringColours = [...on.map((label) => labelColour(project, label)), ...needs.map((t) => resourceColour(project, t))];
+            const rings = ringColours.map((colour, i) => `0 0 0 ${2 + i * 3}px ${colour}`).join(", ");
             return (
               <article
                 key={b.id}
@@ -339,6 +345,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, showTimes, 
                 data-selected={selectedId === b.id}
                 data-highlight={barHighlight(b.id)}
                 data-labels-active={on.length ? on.join(" ") : undefined}
+                data-resources-active={needs.length ? needs.join(" ") : undefined}
                 data-timed={b.timed}
                 data-view={view}
                 data-reference={node.ref ? "true" : undefined}

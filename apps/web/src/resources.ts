@@ -1,4 +1,16 @@
-import { type Command, newId, parseDuration, type ProjectNode, type Resource, type ResourceType } from "@dep-tracker/domain";
+import { type Command, newId, parseDuration, type Project, type ProjectNode, type Resource, type ResourceType } from "@dep-tracker/domain";
+import { hash, PALETTE } from "./labels.ts";
+
+/** The type's saved colour, or a stable palette colour picked from its name (offset so it differs from a label of the same name). */
+export function resourceColour(project: Project, typeName: string): string {
+  const type = (project.resourceTypes ?? []).find((t) => t.name.toLowerCase() === typeName.toLowerCase());
+  return type?.colour ?? PALETTE[(hash(typeName) + 3) % PALETTE.length]!.hex;
+}
+
+/** The resource types an item needs that are switched on in the pool, by name. */
+export function activeResources(node: ProjectNode, active: Set<string>): string[] {
+  return (node.resources ?? []).map((r) => r.typeName).filter((t) => active.has(t)).sort((a, b) => a.localeCompare(b));
+}
 
 /** What a resource is called on screen: its name, or a stand-in when it hasn't got one. */
 export function resourceLabel(type: ResourceType, resource: Resource): string {

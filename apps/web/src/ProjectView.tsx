@@ -54,6 +54,14 @@ function ProjectScreen({
       else next.add(label);
       return next;
     });
+  const [activeResources, setActiveResources] = useState<Set<string>>(new Set());
+  const toggleResource = (typeName: string) =>
+    setActiveResources((current) => {
+      const next = new Set(current);
+      if (next.has(typeName)) next.delete(typeName);
+      else next.add(typeName);
+      return next;
+    });
   const selected = project.nodes.find((n) => n.id === selectedId) ?? null;
   useUndoShortcuts(session);
   useEffect(() => {
@@ -145,7 +153,7 @@ function ProjectScreen({
         onColour={(label, colour) => session.apply([{ type: "setLabelColour", label, colour }])}
       />
 
-      {resourcing && <ResourcePool project={project} onApply={session.apply} />}
+      {resourcing && <ResourcePool project={project} active={activeResources} onToggle={toggleResource} onApply={session.apply} />}
 
       <div ref={workspace} className={selected ? "workspace with-panel" : "workspace"}>
         <Gantt
@@ -153,6 +161,7 @@ function ProjectScreen({
           schedule={snapshot.schedule}
           selectedId={selectedId}
           activeLabels={activeLabels}
+          activeResources={activeResources}
           showTimes={showTimes}
           onShowTimes={onShowTimes}
           onSelect={setSelectedId}
