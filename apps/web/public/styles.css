@@ -451,7 +451,10 @@ button.icon:disabled { opacity: 0.4; cursor: not-allowed; }
   .rail .label-toggle {
     flex: 1; min-width: 0; display: flex; gap: 8px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; text-align: left;
   }
-  .rail .label-toggle .key-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .rail .label-toggle .key-name { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rail li, .rail ul, .rail .resource-head > * { min-width: 0; }
+  .rail ul, .rail li { width: 100%; max-width: 100%; }
+  .rail .label-toggle { overflow: hidden; }
   .rail .label-toggle:hover { background: var(--surface-sunk); }
   .rail .label-toggle[aria-pressed="true"] { box-shadow: none; background: color-mix(in srgb, var(--label-colour) 16%, transparent); }
   .rail .label-swatch, .rail .resource-expand { flex: none; opacity: 0.55; }
@@ -537,3 +540,23 @@ button.icon:disabled { opacity: 0.4; cursor: not-allowed; }
 .resource-expand[aria-expanded="true"]::after { transform: rotate(90deg); }
 .resource-expand:hover { border-color: var(--line); }
 @media (max-width: 640px) { .resource-head ul { flex-wrap: nowrap; } }
+
+/* Plan view (direction C): white rounded cards on a dotted canvas, curved connectors */
+.gantt-scroll[data-view="nodes"] {
+  background-color: var(--surface-sunk);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink-quiet) 35%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.gantt-scroll[data-view="nodes"] .gantt-axis { background: transparent; border: 0; }
+:where(.bar-row[data-view="nodes"]) .bar {
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 16px; padding: 12px 14px; gap: 6px; justify-content: flex-start;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.08), 0 6px 16px rgb(15 23 42 / 0.06);
+}
+.bar-row[data-view="nodes"] .bar-button { border-radius: 16px; }
+.bar-row[data-view="nodes"][data-selected="true"] .bar { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bar-row[data-view="nodes"] .node-title { font-size: 13.5px; line-height: 1.3; }
+.bar-row[data-view="nodes"] .node-facts { margin-top: auto; }
+.node-stripes { display: flex; gap: 4px; }
+.node-stripes span { width: 18px; height: 5px; border-radius: 3px; }
+.gantt-scroll[data-view="nodes"] .edge { stroke-width: 1.5; }
+.zoom-readout { min-width: 44px; text-align: center; font-size: 13px; color: var(--ink-quiet); font-variant-numeric: tabular-nums; }

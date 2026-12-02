@@ -193,3 +193,72 @@ test.describe("desktop layout (direction A)", () => {
     expect(outer).toBeLessThanOrEqual(drawn + 48);
   });
 });
+
+test.describe("plan view (direction C)", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  const within = async (outer: import("playwright/test").Locator, inner: import("playwright/test").Locator) => {
+    const [o, i] = [(await outer.boundingBox())!, (await inner.boundingBox())!];
+    return i.x >= o.x - 1 && i.y >= o.y - 1 && i.x + i.width <= o.x + o.width + 1 && i.y + i.height <= o.y + o.height + 1;
+  };
+
+  test("opens fitted, with the success criteria in view, on a dotted canvas with curved connectors", async ({ page }) => {
+    await page.goto(url);
+    await page.getByLabel("Example project").selectOption({ label: "Pharma: tablet manufacturing line" });
+    await page.getByRole("button", { name: "Plan view" }).click();
+    const scroller = page.getByRole("group", { name: "Timeline" });
+    await expect(scroller).toHaveAttribute("data-view", "nodes");
+    expect(await within(scroller, bar(page, "Line qualified and releasing GMP batches").getByTestId("bar"))).toBe(true);
+    await expect(page.getByRole("button", { name: "Fit", exact: true })).toHaveAttribute("aria-pressed", "true");
+    const bg = await scroller.evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(bg).toContain("radial-gradient");
+    const paths = await page.locator("path.edge").evaluateAll((els) => els.map((e) => e.getAttribute("d") ?? ""));
+    expect(paths.some((d) => /^M[\d.]+ [\d.]+ C/.test(d))).toBe(true);
+    // no time-line-only controls
+    await expect(page.getByLabel("Zoom level")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Today" })).toHaveCount(0);
+  });
+
+  test("zooms in and out, and Fit brings the whole plan back", async ({ page }) => {
+    await page.goto(url);
+    await page.getByLabel("Example project").selectOption({ label: "Pharma: tablet manufacturing line" });
+    await page.getByRole("button", { name: "Plan view" }).click();
+    const card = bar(page, "OQ: operational qualification").getByTestId("bar");
+    const fitted = (await card.boundingBox())!.width;
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    expect((await card.boundingBox())!.width).toBeGreaterThan(fitted + 5);
+    await expect(page.getByRole("button", { name: "Fit", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    expect((await card.boundingBox())!.width).toBeLessThan(fitted);
+    await page.getByRole("button", { name: "Fit", exact: true }).click();
+    expect(Math.abs((await card.boundingBox())!.width - fitted)).toBeLessThan(1);
+    // and the selection still works at any zoom
+    await card.click();
+    await expect(page.getByRole("complementary", { name: "Details of OQ: operational qualification" })).toBeVisible();
+  });
+});
+
+test.describe("plan view on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("brings the selected item into view", async ({ page }) => {
+    await page.goto(url);
+    await page.getByLabel("Example project").selectOption({ label: "Pharma: tablet manufacturing line" });
+    await page.getByRole("button", { name: "List view" }).tap();
+    await page.getByRole("button", { name: "Factory acceptance test at the vendor" }).tap();
+    await page.getByRole("button", { name: "Plan view" }).tap();
+    const scroller = page.getByRole("group", { name: "Timeline" });
+    const [o, i] = [(await scroller.boundingBox())!, (await bar(page, "Factory acceptance test at the vendor").getByTestId("bar").boundingBox())!];
+    expect(i.x).toBeGreaterThanOrEqual(o.x - 1);
+    expect(i.x + i.width).toBeLessThanOrEqual(o.x + o.width + 1);
+  });
+});
+
+test("desktop rail: long resource names stay inside the rail, with their controls", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(url);
+  await page.getByLabel("Example project").selectOption({ label: "Pharma: tablet manufacturing line" });
+  const rail = (await page.getByRole("complementary", { name: "Labels and resources" }).boundingBox())!;
+  const expand = (await page.getByRole("button", { name: "Show Commissioning Technician resources" }).boundingBox())!;
+  expect(expand.x + expand.width).toBeLessThanOrEqual(rail.x + rail.width);
+});

@@ -5,9 +5,12 @@ import { useDateFormatter } from "./dateDisplay.tsx";
 import { activeLabels as labelsOn, labelColour } from "./labels.ts";
 import { DAY_MS, fitPxPerDay, layoutGantt, NODE_WIDTH, timeTicks, ZOOM_LEVELS } from "./layout.ts";
 import { ItemList } from "./ItemList.tsx";
+import { edgePath } from "./paths.ts";
 import { activeResources as resourcesOn, resourceColour } from "./resources.ts";
 import { loadView, saveView, VIEWS, type ViewMode } from "./viewMode.ts";
 
+const PLAN_MIN_SCALE = 0.5;
+const PLAN_MAX_SCALE = 1.5;
 /** Room to the right of the last bar for its title and date. */
 const LABEL_SPACE = 320;
 const AXIS_HEIGHT = 32;
@@ -50,6 +53,12 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
   const listView = view === "list";
   const layout = useMemo(() => layoutGantt(project, schedule, { pxPerDay, view }), [project, schedule, pxPerDay, view]);
   const scaled = layout.timeScaled;
+  // Plan view has no time axis to zoom: the whole graph is scaled instead, fitted to the space until zoomed by hand.
+  const [planScale, setPlanScale] = useState(1);
+  const [planFit, setPlanFit] = useState(true);
+  const zoomFactor = nodesView ? planScale : 1;
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
   const ROW_HEIGHT = layout.rowHeight;
   const BAR_HEIGHT = layout.barHeight;
   // Room to leave to the right of the last bar or box: its label, or (plan view) the connector.
@@ -116,6 +125,34 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
   useLayoutEffect(() => {
     if (fitMode && viewWidth > 0) setPxPerDay(Math.max(0.5, fitPxPerDay(layout.spanMs, Math.max(200, viewWidth - reserve - layout.axisOffset - 8))));
   }, [fitMode, viewWidth, layout.spanMs, layout.axisOffset, reserve]);
+  const fitPlan = useCallback(() => {
+    const el = scroller.current;
+    if (!el || !nodesView) return;
+    const byWidth = (el.clientWidth - 24) / Math.max(1, layout.width + reserve);
+    const byHeight = (window.innerHeight * 0.72 - 40) / Math.max(1, layout.height);
+    const scale = Math.min(1, Math.max(PLAN_MIN_SCALE, Math.min(byWidth, byHeight)));
+    setPlanScale(scale);
+    // Too big to fit even at the smallest scale: show the selected item if there is one, else start at the
+    // success criteria, on the right.
+    requestAnimationFrame(() => {
+      const chosen = selectedRef.current && el.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(selectedRef.current)}"]`);
+      if (chosen) chosen.scrollIntoView({ block: "nearest", inline: "center" });
+      else if (el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth;
+    });
+  }, [nodesView, layout.width, layout.height, reserve]);
+  useLayoutEffect(() => {
+    if (nodesView && planFit && viewWidth > 0) fitPlan();
+  }, [nodesView, planFit, viewWidth, fitPlan]);
+  const zoomPlan = (by: number) => {
+    setPlanFit(false);
+    setPlanScale((s) => Math.min(PLAN_MAX_SCALE, Math.max(PLAN_MIN_SCALE / 2, Math.round((s + by) * 100) / 100)));
+  };
+  // Bring the selected item into view whenever it changes or the view does.
+  useEffect(() => {
+    if (!selectedId || listView) return;
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(selectedId)}"]`);
+    el?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [selectedId, view, planScale, listView]);
   const fit = () => {
     setFitMode(true);
     const el = scroller.current;
@@ -167,12 +204,12 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
       const from = handle.dataset.connectorFor!;
       const origin = body.getBoundingClientRect();
       const r = handle.getBoundingClientRect();
-      const x0 = r.left + r.width / 2 - origin.left;
-      const y0 = r.top + r.height / 2 - origin.top;
+      const x0 = (r.left + r.width / 2 - origin.left) / zoomFactor;
+      const y0 = (r.top + r.height / 2 - origin.top) / zoomFactor;
       setLink({ from, x0, y0, x1: x0, y1: y0 });
       const move = (ev: PointerEvent) => {
         const o = body.getBoundingClientRect();
-        setLink((l) => (l ? { ...l, x1: ev.clientX - o.left, y1: ev.clientY - o.top } : l));
+        setLink((l) => (l ? { ...l, x1: (ev.clientX - o.left) / zoomFactor, y1: (ev.clientY - o.top) / zoomFactor } : l));
       };
       const up = (ev: PointerEvent) => {
         window.removeEventListener("pointermove", move);
@@ -232,6 +269,22 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
           <input type="checkbox" checked={showTimes} onChange={(e) => onShowTimes(e.target.checked)} />
           Exact times
         </label>
+        {nodesView && (
+          <>
+            <button className="ghost small" aria-label="Zoom out" onClick={() => zoomPlan(-0.15)} disabled={planScale <= PLAN_MIN_SCALE / 2}>
+              −
+            </button>
+            <span className="zoom-readout" aria-live="polite">
+              {Math.round(planScale * 100)}%
+            </span>
+            <button className="ghost small" aria-label="Zoom in" onClick={() => zoomPlan(0.15)} disabled={planScale >= PLAN_MAX_SCALE}>
+              +
+            </button>
+            <button className="ghost small" aria-pressed={planFit} onClick={() => (planFit ? fitPlan() : setPlanFit(true))}>
+              Fit
+            </button>
+          </>
+        )}
         {scaled && !listView && (
           <>
         <button className="ghost small" aria-label="Zoom out" onClick={() => zoomTo(zoomIndex + 1)} disabled={zoomIndex >= ZOOM_LEVELS.length - 1}>
@@ -272,15 +325,15 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
           onSelect={onSelect}
         />
       ) : (
-      <div className="gantt-scroll" ref={scroller} role="group" aria-label="Timeline" onPointerDown={onPointerDown}>
-        <div className="gantt-axis" style={{ width, height: scaled ? AXIS_HEIGHT : 8 }} aria-hidden="true">
+      <div className="gantt-scroll" ref={scroller} role="group" aria-label="Timeline" data-view={view} onPointerDown={onPointerDown}>
+        <div className="gantt-axis" style={{ width: width * zoomFactor, height: scaled ? AXIS_HEIGHT : 8 }} aria-hidden="true">
           {ticks.map((t) => (
             <span key={t.ms} className="tick" style={{ left: xOf(t.ms) }}>
               {t.label}
             </span>
           ))}
         </div>
-        <div className="gantt-body" style={{ width, height: Math.max(layout.height, ROW_HEIGHT) }}>
+        <div className="gantt-body" style={{ width, height: Math.max(layout.height, ROW_HEIGHT), zoom: nodesView ? planScale : undefined }}>
           <div className="gridlines" aria-hidden="true">
             {ticks.map((t) => (
               <span key={t.ms} style={{ left: xOf(t.ms) }} />
@@ -320,7 +373,7 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
                 data-edge-dependent={titleOf.get(e.dependentId)}
                 className={isCyclic(e.dependencyId) && isCyclic(e.dependentId) ? "edge cyclic" : "edge"}
                 data-unestimated={schedule.flags[e.dependencyId]?.includes("unestimated") ? "true" : undefined}
-                d={roundedPath(e.points)}
+                d={edgePath(e.points, view)}
                 markerEnd={`url(#arrow${highlight === "upstream" ? "-up" : highlight === "downstream" ? "-down" : ""})`}
               />
               );
@@ -365,6 +418,13 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
                   <span className="bar" data-testid="bar" style={{ width: Math.max(b.width, 2), boxShadow: rings || undefined }}>
                     {nodesView ? (
                       <>
+                        {node.labels.length > 0 && (
+                          <span className="node-stripes" aria-hidden="true">
+                            {node.labels.map((label) => (
+                              <span key={label} style={{ background: labelColour(project, label) }} />
+                            ))}
+                          </span>
+                        )}
                         <span className="node-title">{node.title}</span>
                         <dl className="node-facts">
                           {times && (
@@ -461,23 +521,3 @@ export function Gantt({ project, schedule, selectedId, activeLabels, activeResou
 }
 
 /** Polyline with softly rounded corners. */
-function roundedPath(points: [number, number][]): string {
-  if (points.length < 3) return points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
-  const r = 6;
-  let d = `M${points[0]![0]} ${points[0]![1]}`;
-  for (let i = 1; i < points.length - 1; i++) {
-    const [px, py] = points[i - 1]!;
-    const [x, y] = points[i]!;
-    const [nx, ny] = points[i + 1]!;
-    const inLen = Math.hypot(x - px, y - py);
-    const outLen = Math.hypot(nx - x, ny - y);
-    const rr = Math.min(r, inLen / 2, outLen / 2);
-    const ax = x - ((x - px) / (inLen || 1)) * rr;
-    const ay = y - ((y - py) / (inLen || 1)) * rr;
-    const bx = x + ((nx - x) / (outLen || 1)) * rr;
-    const by = y + ((ny - y) / (outLen || 1)) * rr;
-    d += ` L${ax} ${ay} Q${x} ${y} ${bx} ${by}`;
-  }
-  const [lx, ly] = points.at(-1)!;
-  return `${d} L${lx} ${ly}`;
-}
